@@ -8,6 +8,7 @@
 # Secretos locales (nunca al repo)
 .env
 .env.bak
+.env.secure
 
 # Python
 __pycache__/

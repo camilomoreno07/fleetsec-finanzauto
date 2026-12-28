@@ -36,6 +36,9 @@ jobs:
           echo "${GITLEAKS_SHA256}  ${archivo}" | sha256sum --check
           tar -xzf "$archivo" gitleaks
 
+      - name: Probar reglas de detección
+        run: python3 scripts/verify_secret_detection.py --gitleaks "$RUNNER_TEMP/gitleaks"
+
       - name: Escanear historial
         run: |
           "$RUNNER_TEMP/gitleaks" git . \

@@ -1,0 +1,55 @@
+title = "FleetSec - deteccion de secretos"
+
+# Conserva las reglas oficiales (AWS, JWT, claves genericas, etc.).
+[extend]
+useDefault = true
+
+[[rules]]
+id = "database-url-password"
+description = "Contrasena incluida en una URL de conexion a base de datos."
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mssql|oracle|mongodb|rediss?)(?:\+[a-z0-9_]+)?://[^\s:@/'"]*:([^\s@/'"]+)@'''
+secretGroup = 1
+keywords = ["://"]
+
+[[rules.allowlists]]
+description = "Marcadores y referencias a variables."
+regexTarget = "secret"
+regexes = [
+  '''(?i)^(?:change-?me|<[^>]+>|\*+)$''',
+  '''^\$?\{[^}]+\}$''',
+  '''^\$[A-Za-z_][A-Za-z0-9_]*$''',
+]
+
+[[rules]]
+id = "database-password-quoted"
+description = "Contrasena de base de datos entre comillas."
+regex = '''(?i)(?:db|database|postgres(?:ql)?|pg|mysql|mariadb|mssql|mongo(?:db)?|redis)[_-]?(?:[a-z0-9]+[_-])?(?:password|passwd|pass|pwd)["']?(?:\s*:\s*str)?\s*(?::|=)\s*["']([^"'\r\n]{8,})["']'''
+secretGroup = 1
+keywords = ["pass", "pwd"]
+
+[[rules.allowlists]]
+description = "Marcadores y referencias a variables."
+regexTarget = "secret"
+regexes = [
+  '''(?i)^(?:change-?me|<[^>]+>|\*+)$''',
+  '''^\$?\{[^}]+\}$''',
+  '''^\$[A-Za-z_][A-Za-z0-9_]*$''',
+]
+
+[[rules]]
+id = "database-password-config"
+description = "Contrasena de base de datos sin comillas en un archivo de configuracion."
+path = '''(?i)(?:(?:^|/)\.env[^/]*|(?:^|/)[^/]*dockerfile[^/]*|\.(?:env|ya?ml|ini|cfg|conf|properties|sh|tfvars))$'''
+regex = '''(?i)(?:db|database|postgres(?:ql)?|pg|mysql|mariadb|mssql|mongo(?:db)?|redis)[_-]?(?:[a-z0-9]+[_-])?(?:password|passwd|pass|pwd)[ \t]*(?::[ \t]|=)[ \t]*([^\s"'#]{8,})'''
+secretGroup = 1
+keywords = ["pass", "pwd"]
+
+[[rules.allowlists]]
+description = "Marcadores y referencias a variables."
+regexTarget = "secret"
+regexes = [
+  '''(?i)^(?:change-?me|<[^>]+>|\*+)$''',
+  '''^\$\{''',
+  '''^\$\(''',
+  '''^\$[A-Za-z_][A-Za-z0-9_]*$''',
+]

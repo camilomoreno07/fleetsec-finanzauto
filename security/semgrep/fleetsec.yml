@@ -1,0 +1,12 @@
+rules:
+  - id: fleetsec-no-lab-import
+    languages: [python]
+    severity: HIGH
+    message: Keep the API independent of the local lab.
+    pattern-regex: '(?m)^[ \t]*(?:from|import)[ \t]+(?:vapt|vulnapp)\b'
+
+  - id: fleetsec-no-print
+    languages: [python]
+    severity: HIGH
+    message: Use the application logger so output goes through log redaction.
+    pattern: print(...)

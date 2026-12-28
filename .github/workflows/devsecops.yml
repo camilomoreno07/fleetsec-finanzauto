@@ -71,10 +71,47 @@ jobs:
       - name: Ejecutar pruebas de la API con PostgreSQL
         run: make test
 
+  semgrep:
+    name: Semgrep - SAST
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      SEMGREP_IMAGE: semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Probar reglas de FleetSec
+        run: |
+          docker run --rm --network none -v "$PWD/security/semgrep:/src/rules:ro" -w /src \
+            "$SEMGREP_IMAGE" semgrep --test --metrics=off --disable-version-check rules
+
+      - name: Evaluar políticas de la API
+        run: |
+          docker run --rm --network none -v "$PWD/security/semgrep:/src/rules:ro" \
+            -v "$PWD/app:/src/app:ro" -w /src "$SEMGREP_IMAGE" \
+            semgrep scan --config rules/fleetsec.yml --metrics=off --disable-version-check \
+            --disable-nosem --strict --json app > "$RUNNER_TEMP/semgrep.json"
+          jq -e '(.paths.scanned | length > 0) and (.errors == []) and
+            (.results | all(.extra.severity == "LOW" or .extra.severity == "MEDIUM" or
+                            .extra.severity == "INFO" or .extra.severity == "WARNING"))' \
+            "$RUNNER_TEMP/semgrep.json"
+
+      - name: Guardar reporte de Semgrep
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: semgrep-report
+          path: ${{ runner.temp }}/semgrep.json
+          if-no-files-found: error
+          retention-days: 30
+
   security-gate:
     name: Security Gate
     if: always()
-    needs: [gitleaks, pytest]
+    needs: [gitleaks, pytest, semgrep]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

@@ -15,3 +15,5 @@ Ejecutar las pruebas de la API segura en cada PR hacia `main` y cada push a `mai
 ## Impact
 
 El workflow de GitHub Actions reutiliza el Makefile de la API segura.
+
+Semgrep comprueba la separación del laboratorio y el uso del registro de la aplicación en cada ejecución.

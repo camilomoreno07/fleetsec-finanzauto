@@ -1,0 +1,32 @@
+name: fleetsec-secure
+services:
+  db:
+    image: postgres:17-trixie
+    environment:
+      POSTGRES_DB: fleetsec
+      POSTGRES_PASSWORD: ${SECURE_POSTGRES_PASSWORD:?required}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?required}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./scripts/init_secure_db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "fleetsec"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  api:
+    build:
+      context: .
+      target: ${SECURE_TARGET:-runtime}
+    environment:
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?required}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?required}
+      APP_EXPORT_KEY: ${APP_EXPORT_KEY:?required}
+      APP_SEED_DEMO: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+volumes:
+  db-data:

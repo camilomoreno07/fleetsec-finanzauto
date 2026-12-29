@@ -126,10 +126,45 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  sca:
+    name: Trivy - SCA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Probar umbrales de dependencias
+        run: python3 scripts/test_trivy_sca.py
+
+      - name: Generar informe de dependencias de la API
+        run: |
+          docker run --rm \
+            -v "$PWD/uv.lock:/src/uv.lock:ro" \
+            -v "$PWD/pyproject.toml:/src/pyproject.toml:ro" \
+            -w /src "$TRIVY_IMAGE" fs --scanners vuln --include-dev-deps \
+            --list-all-pkgs --format json . > "$RUNNER_TEMP/trivy-sca.json"
+
+      - name: Evaluar umbrales CVSS v3
+        run: python3 scripts/trivy_sca.py "$RUNNER_TEMP/trivy-sca.json"
+
+      - name: Guardar informe de Trivy
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-sca-report
+          path: ${{ runner.temp }}/trivy-sca.json
+          if-no-files-found: error
+          retention-days: 30
+
   security-gate:
     name: Security Gate
     if: always()
-    needs: [gitleaks, pytest, semgrep]
+    needs: [gitleaks, pytest, semgrep, sca]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

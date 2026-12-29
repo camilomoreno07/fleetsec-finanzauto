@@ -7,7 +7,9 @@ from sqlalchemy import text
 from app.main import create_app
 
 
-@pytest.mark.parametrize("key", ["APP_DB_PASSWORD", "APP_JWT_SECRET", "APP_EXPORT_KEY"])
+@pytest.mark.parametrize(
+    "key", ["APP_DB_PASSWORD", "APP_JWT_SECRET", "APP_EXPORT_KEY", "APP_DEMO_PASSWORD"]
+)
 def test_missing_secret_stops_startup(monkeypatch: pytest.MonkeyPatch, key: str) -> None:
     monkeypatch.delenv(key, raising=False)
     with pytest.raises(RuntimeError, match=key):

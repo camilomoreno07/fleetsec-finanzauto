@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import URL, create_engine, text
 
+from app.api import auth, users
 from app.models import Base
 from app.security.logs import REQUEST_ID, RequestLogMiddleware, configure_logging
 from app.seed import seed
@@ -21,8 +22,10 @@ def required(name: str, minimum: int = 1) -> str:
 def create_app() -> FastAPI:
     configure_logging()
     password = required("APP_DB_PASSWORD")
-    required("APP_JWT_SECRET", 32)
+    jwt_key = required("APP_JWT_SECRET", 32)
     required("APP_EXPORT_KEY")
+    seed_demo = os.getenv("APP_SEED_DEMO") == "1"
+    demo_password = required("APP_DEMO_PASSWORD", 12) if seed_demo else None
     url = URL.create(
         "postgresql+psycopg", username="app_user", password=password, host="db", database="fleetsec"
     )
@@ -32,15 +35,18 @@ def create_app() -> FastAPI:
     async def lifespan(api: FastAPI) -> AsyncIterator[None]:
         try:
             Base.metadata.create_all(engine)
-            if os.getenv("APP_SEED_DEMO") == "1":
-                seed(engine)
+            if demo_password:
+                seed(engine, demo_password)
             yield
         finally:
             engine.dispose()
 
     api = FastAPI(title="FleetSec", lifespan=lifespan)
     api.state.engine = engine
+    api.state.jwt_key = jwt_key
     api.add_middleware(RequestLogMiddleware)
+    api.include_router(auth.router)
+    api.include_router(users.router)
 
     @api.get("/health")
     def health() -> dict[str, str]:

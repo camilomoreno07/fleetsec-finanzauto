@@ -1,14 +1,11 @@
-from secrets import token_urlsafe
-
-from argon2 import PasswordHasher
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from app.models import Company, Document, Driver, User, Vehicle
+from app.security.passwords import hasher
 
 
-def seed(engine: Engine) -> None:
-    hasher = PasswordHasher()
+def seed(engine: Engine, password: str) -> None:
     with Session(engine) as db, db.begin():
         if db.scalar(select(Company.id).limit(1)) is not None:
             return
@@ -29,7 +26,7 @@ def seed(engine: Engine) -> None:
                     full_name=f"Demo {code}",
                     phone="+57 300 000 0000",
                     role=role,
-                    password_hash=hasher.hash(token_urlsafe(32)),
+                    password_hash=hasher.hash(password),
                 )
                 db.add(user)
                 if role != "driver":

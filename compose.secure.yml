@@ -23,6 +23,7 @@ services:
       APP_JWT_SECRET: ${APP_JWT_SECRET:?required}
       APP_EXPORT_KEY: ${APP_EXPORT_KEY:?required}
       APP_SEED_DEMO: "1"
+      APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD:?required}
     depends_on:
       db:
         condition: service_healthy

@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import URL, create_engine, text
 
-from app.api import admin, auth, drivers, internal, users
+from app.api import admin, auth, drivers, internal, users, vehicles
 from app.models import Base
 from app.security.logs import REQUEST_ID, RequestLogMiddleware, configure_logging
 from app.security.rate_limit import LoginLimits
@@ -67,6 +67,7 @@ def create_app() -> FastAPI:
     api.include_router(drivers.router)
     api.include_router(admin.router)
     api.include_router(internal.router)
+    api.include_router(vehicles.router)
 
     @api.get("/health")
     def health() -> dict[str, str]:

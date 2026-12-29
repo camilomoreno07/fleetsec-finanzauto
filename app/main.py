@@ -1,13 +1,13 @@
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import URL, create_engine, text
 
 from app.models import Base
+from app.security.logs import REQUEST_ID, RequestLogMiddleware, configure_logging
 from app.seed import seed
 
 
@@ -19,6 +19,7 @@ def required(name: str, minimum: int = 1) -> str:
 
 
 def create_app() -> FastAPI:
+    configure_logging()
     password = required("APP_DB_PASSWORD")
     required("APP_JWT_SECRET", 32)
     required("APP_EXPORT_KEY")
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
 
     api = FastAPI(title="FleetSec", lifespan=lifespan)
     api.state.engine = engine
+    api.add_middleware(RequestLogMiddleware)
 
     @api.get("/health")
     def health() -> dict[str, str]:
@@ -50,7 +52,7 @@ def create_app() -> FastAPI:
     async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
         return JSONResponse(
             status_code=500,
-            content={"detail": "Internal server error", "request_id": str(uuid4())},
+            content={"detail": "Internal server error", "request_id": REQUEST_ID.get()},
         )
 
     return api

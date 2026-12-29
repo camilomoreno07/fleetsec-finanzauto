@@ -12,5 +12,6 @@ CMD ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
 
 FROM base AS runtime
 COPY app/*.py app/
+COPY app/security app/security
 USER 1001:1001
 CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]

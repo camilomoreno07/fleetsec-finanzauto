@@ -11,10 +11,11 @@ dependencies = [
   "pyjwt",
   "python-multipart",
   "defusedxml>=0.7.1",
+  "httpx2",
 ]
 
 [dependency-groups]
-dev = ["httpx2", "pytest", "ruff"]
+dev = ["pytest", "ruff"]
 
 [tool.pytest.ini_options]
 testpaths = ["app/tests"]

@@ -15,7 +15,11 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "pytest",
+    "pyyaml>=6.0.5",
+    "ruff",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["app/tests"]

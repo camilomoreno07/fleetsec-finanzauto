@@ -10,7 +10,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import URL, create_engine, text
 
-from app.api import admin, auth, documents, drivers, internal, telemetry, users, vehicles
+from app.api import (
+    admin,
+    auth,
+    documents,
+    drivers,
+    integrations,
+    internal,
+    telemetry,
+    users,
+    vehicles,
+)
 from app.models import Base
 from app.security.logs import REQUEST_ID, RequestLogMiddleware, configure_logging
 from app.security.rate_limit import LoginLimits
@@ -64,6 +74,10 @@ def create_app() -> FastAPI:
 
     api = FastAPI(title="FleetSec", lifespan=lifespan)
     api.state.engine = engine
+    api.state.partner_hosts = integrations.configured_hosts("OUTBOUND_ALLOWED_HOSTS")
+    api.state.demo_hosts = (
+        integrations.configured_hosts("OUTBOUND_DEMO_HOSTS") if seed_demo else set()
+    )
     api.state.jwt_key = jwt_key
     api.state.export_key = export_key
     api.state.login_limits = login_limits
@@ -73,6 +87,7 @@ def create_app() -> FastAPI:
     api.include_router(drivers.router)
     api.include_router(admin.router)
     api.include_router(internal.router)
+    api.include_router(integrations.router)
     api.include_router(vehicles.router)
     api.include_router(documents.router)
     api.include_router(telemetry.router)

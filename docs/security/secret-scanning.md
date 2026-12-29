@@ -39,7 +39,7 @@ Las reglas sobre variables solo consideran contraseñas de 8 caracteres o más, 
 python3 scripts/verify_secret_detection.py
 ```
 
-Intenta 12 commits en un repositorio temporal: 8 con secretos generados al azar, que deben bloquearse, y 4 sin secretos, que deben pasar. CI ejecuta los mismos casos con el binario de Gitleaks.
+Intenta 12 commits en un repositorio temporal. Debe bloquear 8 con datos ficticios y permitir los otros 4. Las muestras son idénticas en cada ejecución para que los filtros de Gitleaks evalúen los mismos valores en local y en CI.
 
 ## Si se detecta un secreto
 

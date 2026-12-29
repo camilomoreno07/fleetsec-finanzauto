@@ -4,17 +4,16 @@
 Sin argumentos intenta commits reales con el hook de pre-commit.
 Con --gitleaks usa ese binario, que es el modo empleado en CI.
 
-Los secretos se generan al azar en un repositorio temporal: nunca se guardan
-en este repositorio ni dan acceso a ningun servicio.
+Las muestras se construyen en memoria y se prueban en un repositorio temporal.
+Son reproducibles y no dan acceso a ningun servicio.
 """
 
 import argparse
 import base64
+import hashlib
 import json
 import re
-import secrets
 import shutil
-import string
 import subprocess
 import sys
 import tempfile
@@ -29,19 +28,17 @@ def b64url(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
 
-def random_text(alphabet: str, length: int) -> str:
-    return "".join(secrets.choice(alphabet) for _ in range(length))
-
-
 def build_cases() -> list[tuple[str, str, str, str, str | None]]:
     """Devuelve nombre, archivo, contenido, secreto y regla esperada."""
-    aws_id = "AKIA" + random_text(string.ascii_uppercase + "234567", 16)
-    aws_key = random_text(string.ascii_letters + string.digits, 40)
+    # Los filtros de Gitleaks dependen del contenido, no solo de la longitud.
+    sample = hashlib.sha256(b"fleetsec-gitleaks-test").digest()
+    aws_id = "AKIA" + base64.b32encode(sample[:10]).decode()
+    aws_key = base64.b64encode(sample[:30]).decode()
     header = b64url(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
     payload = b64url(json.dumps({"sub": "1", "name": "prueba"}).encode())
-    jwt = f"{header}.{payload}.{b64url(secrets.token_bytes(32))}"
-    strong = secrets.token_hex(16)
-    weak = "Clave" + random_text(string.digits, 4)
+    jwt = f"{header}.{payload}.{b64url(sample)}"
+    strong = sample[:16].hex()
+    weak = f"Clave{int.from_bytes(sample[:2], 'big') % 10000:04d}"
     url = "postgresql+psycopg://app:{}@db:5432/fleetsec"
 
     return [

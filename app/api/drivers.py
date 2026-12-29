@@ -2,24 +2,19 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 
 from app.api.dependencies import CurrentManager, CurrentUser, Database
+from app.api.fields import Text
 from app.models import Driver, User
 from app.security.authorization import assignable_accounts, visible_drivers
 
 router = APIRouter(prefix="/api/v1/drivers", tags=["drivers"])
 logger = logging.getLogger(__name__)
 
-# PostgreSQL rejects larger integers and NUL characters, which would turn bad input into a 500.
+# PostgreSQL rejects larger integers, which would turn bad input into a 500.
 MAX_ID = 2**31 - 1
-Text = Annotated[
-    str,
-    StringConstraints(
-        strip_whitespace=True, min_length=1, max_length=120, pattern=r"^[^\x00-\x1f]+$"
-    ),
-]
 
 
 class NewDriver(BaseModel):

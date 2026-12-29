@@ -40,3 +40,12 @@ def get_current_manager(user: CurrentUser) -> User:
 
 
 CurrentManager = Annotated[User, Depends(get_current_manager)]
+
+
+def get_current_admin(user: CurrentUser) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "Not enough permissions")
+    return user
+
+
+CurrentAdmin = Annotated[User, Depends(get_current_admin)]

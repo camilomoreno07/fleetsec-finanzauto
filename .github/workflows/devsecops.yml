@@ -161,10 +161,50 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  image:
+    name: Trivy - Image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Probar política y validar versiones de las imágenes base
+        run: |
+          python3 scripts/test_trivy_image.py
+          python3 scripts/trivy_image.py
+
+      - name: Construir imagen de ejecución de la API
+        run: |
+          docker build --target runtime -t "fleetsec-api:$GITHUB_SHA" .
+          docker save -o "$RUNNER_TEMP/runtime.tar" "fleetsec-api:$GITHUB_SHA"
+
+      - name: Generar informe de la imagen
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/runtime.tar:/runtime.tar:ro" \
+            "$TRIVY_IMAGE" image --input /runtime.tar --scanners vuln \
+            --list-all-pkgs --format json > "$RUNNER_TEMP/trivy-image.json"
+
+      - name: Bloquear hallazgos críticos
+        run: python3 scripts/trivy_image.py "$RUNNER_TEMP/trivy-image.json"
+
+      - name: Guardar informe de la imagen
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-image-report
+          path: ${{ runner.temp }}/trivy-image.json
+          if-no-files-found: error
+          retention-days: 30
+
   security-gate:
     name: Security Gate
     if: always()
-    needs: [gitleaks, pytest, semgrep, sca]
+    needs: [gitleaks, pytest, semgrep, sca, image]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

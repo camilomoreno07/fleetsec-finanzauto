@@ -7,10 +7,12 @@ secure: .env.secure
 down-secure: .env.secure
 	$(COMPOSE) down
 
-.env.secure:
-	@umask 077; for key in SECURE_POSTGRES_PASSWORD APP_DB_PASSWORD APP_JWT_SECRET APP_EXPORT_KEY; do \
-		echo "$$key=$$(openssl rand -hex 32)"; \
-	done > $@
+# Runs again when this file changes: adds the missing keys and keeps the existing ones.
+.env.secure: Makefile
+	@umask 077; touch $@; \
+	for key in SECURE_POSTGRES_PASSWORD APP_DB_PASSWORD APP_JWT_SECRET APP_EXPORT_KEY APP_DEMO_PASSWORD; do \
+		grep -q "^$$key=" $@ || echo "$$key=$$(openssl rand -hex 32)" >> $@; \
+	done
 
 test: .env.secure
 	@set -e; export SECURE_TARGET=test; \

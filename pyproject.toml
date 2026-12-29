@@ -8,6 +8,8 @@ dependencies = [
   "sqlalchemy>=2",
   "psycopg[binary]",
   "argon2-cffi",
+  "pyjwt",
+  "python-multipart",
 ]
 
 [dependency-groups]

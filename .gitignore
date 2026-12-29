@@ -20,3 +20,11 @@ __pycache__/
 # Evidencia local
 docs/evidence/**/*.local
 /openspec/
+
+# Terraform local
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json

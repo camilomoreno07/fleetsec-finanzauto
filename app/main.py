@@ -1,18 +1,20 @@
 import json
 import os
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import ExitStack, asynccontextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import URL, create_engine, text
 
-from app.api import admin, auth, drivers, internal, users, vehicles
+from app.api import admin, auth, documents, drivers, internal, users, vehicles
 from app.models import Base
 from app.security.logs import REQUEST_ID, RequestLogMiddleware, configure_logging
 from app.security.rate_limit import LoginLimits
-from app.seed import seed
+from app.seed import seed, seed_documents
 
 
 def required(name: str, minimum: int = 1) -> str:
@@ -48,13 +50,17 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(api: FastAPI) -> AsyncIterator[None]:
-        try:
+        with ExitStack() as stack:
+            stack.callback(engine.dispose)
             Base.metadata.create_all(engine)
             if demo_password:
                 seed(engine, demo_password)
+                root = Path(stack.enter_context(TemporaryDirectory(prefix="fleetsec-docs-")))
+                seed_documents(root)
+            else:
+                root = Path(os.getenv("APP_DOCUMENTS_DIR", "/srv/documents"))
+            api.state.documents_dir = root
             yield
-        finally:
-            engine.dispose()
 
     api = FastAPI(title="FleetSec", lifespan=lifespan)
     api.state.engine = engine
@@ -68,6 +74,7 @@ def create_app() -> FastAPI:
     api.include_router(admin.router)
     api.include_router(internal.router)
     api.include_router(vehicles.router)
+    api.include_router(documents.router)
 
     @api.get("/health")
     def health() -> dict[str, str]:

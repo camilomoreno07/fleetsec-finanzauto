@@ -19,3 +19,14 @@ test: .env.secure
 	project=fleetsec-test-$$$$; \
 	trap '$(COMPOSE) -p "$$project" down -v --rmi local' EXIT; \
 	$(COMPOSE) -p "$$project" run --build --rm api
+
+.PHONY: openapi
+openapi: .env.secure
+	@set -eu; \
+	image=$$(docker build --quiet --target test .); \
+	tmp=$$(mktemp app/openapi.yaml.XXXXXX); \
+	trap 'if test -f "$$tmp"; then rm "$$tmp"; fi' EXIT; \
+	docker run --rm --network none --env-file .env.secure "$$image" \
+		python -c 'import sys, yaml; from app.main import create_app; yaml.safe_dump(create_app().openapi(), sys.stdout, sort_keys=False, allow_unicode=True)' > "$$tmp"; \
+	chmod 644 "$$tmp"; \
+	mv "$$tmp" app/openapi.yaml

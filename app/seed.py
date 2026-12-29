@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
@@ -53,3 +55,10 @@ def seed(engine: Engine, password: str) -> None:
                         storage_path=filename,
                     )
                 )
+
+
+def seed_documents(directory: Path) -> None:
+    # Recreate demo files on restart even when the database is already populated.
+    for code in ("12", "13", "14", "22", "23", "24"):
+        path = directory / f"driver-{code}.txt"
+        path.write_text(f"FleetSec demo document {code}\n", encoding="utf-8")

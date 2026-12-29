@@ -1,8 +1,9 @@
 from collections.abc import Iterator
+from secrets import compare_digest
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.models import User
@@ -17,6 +18,10 @@ def get_db(request: Request) -> Iterator[Session]:
 
 Database = Annotated[Session, Depends(get_db)]
 Credentials = Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]
+
+IntegrationKey = Annotated[
+    str | None, Depends(APIKeyHeader(name="X-Integration-Key", auto_error=False))
+]
 
 
 def get_current_user(request: Request, credentials: Credentials, db: Database) -> User:
@@ -49,3 +54,13 @@ def get_current_admin(user: CurrentUser) -> User:
 
 
 CurrentAdmin = Annotated[User, Depends(get_current_admin)]
+
+
+def require_integration_key(request: Request, key: IntegrationKey) -> None:
+    """Let in another system, which has a key from the environment instead of a user (V-10)."""
+    expected = request.app.state.export_key
+    # Constant time: a plain comparison would reveal how much of the key is right.
+    if key is None or not compare_digest(key.encode(), expected.encode()):
+        raise HTTPException(
+            401, "Invalid or missing integration key", {"WWW-Authenticate": "ApiKey"}
+        )

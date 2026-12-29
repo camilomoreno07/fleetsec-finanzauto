@@ -12,7 +12,7 @@ REDACTED = "[REDACTED]"
 
 SENSITIVE_NAME = (
     r"(?:national[_-]?id|cedula|e?mail|phone|licen[sc]e|(?:full|first|last)[_-]?name"
-    r"|passw(?:or)?d|secret|token|api[_-]?key|export[_-]?key|authorization|cookie)"
+    r"|passw(?:or)?d|secret|token|(?:api|export|integration)[_-]?key|authorization|cookie)"
 )
 SENSITIVE_KEY = re.compile(SENSITIVE_NAME, re.IGNORECASE)
 

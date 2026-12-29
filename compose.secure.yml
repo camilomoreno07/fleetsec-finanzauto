@@ -22,6 +22,8 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?required}
       APP_JWT_SECRET: ${APP_JWT_SECRET:?required}
       APP_EXPORT_KEY: ${APP_EXPORT_KEY:?required}
+      APP_LOGIN_ACCOUNT_LIMIT: ${APP_LOGIN_ACCOUNT_LIMIT:-5}
+      APP_LOGIN_IP_LIMIT: ${APP_LOGIN_IP_LIMIT:-20}
       APP_SEED_DEMO: "1"
       APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD:?required}
     depends_on:

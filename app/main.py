@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import URL, create_engine, text
 
-from app.api import admin, auth, drivers, users
+from app.api import admin, auth, drivers, internal, users
 from app.models import Base
 from app.security.logs import REQUEST_ID, RequestLogMiddleware, configure_logging
 from app.security.rate_limit import LoginLimits
@@ -34,7 +34,7 @@ def create_app() -> FastAPI:
     configure_logging()
     password = required("APP_DB_PASSWORD")
     jwt_key = required("APP_JWT_SECRET", 32)
-    required("APP_EXPORT_KEY")
+    export_key = required("APP_EXPORT_KEY", 32)
     login_limits = LoginLimits(
         per_account=login_limit("APP_LOGIN_ACCOUNT_LIMIT", 5),
         per_ip=login_limit("APP_LOGIN_IP_LIMIT", 20),
@@ -59,12 +59,14 @@ def create_app() -> FastAPI:
     api = FastAPI(title="FleetSec", lifespan=lifespan)
     api.state.engine = engine
     api.state.jwt_key = jwt_key
+    api.state.export_key = export_key
     api.state.login_limits = login_limits
     api.add_middleware(RequestLogMiddleware)
     api.include_router(auth.router)
     api.include_router(users.router)
     api.include_router(drivers.router)
     api.include_router(admin.router)
+    api.include_router(internal.router)
 
     @api.get("/health")
     def health() -> dict[str, str]:

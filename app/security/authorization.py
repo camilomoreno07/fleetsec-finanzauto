@@ -1,0 +1,27 @@
+"""Object level authorization, the only place that decides which rows a user can reach (V-09).
+
+Queries start already filtered, so a record out of scope looks the same as a missing one.
+"""
+
+from sqlalchemy import ColumnElement, Select, select, true
+from sqlalchemy.orm import InstrumentedAttribute
+
+from app.models import Driver, User
+
+MANAGER_ROLES = {"fleet_manager", "admin"}
+
+
+def visible_drivers(user: User) -> Select[tuple[Driver]]:
+    if user.role in MANAGER_ROLES:
+        return select(Driver).where(_in_scope(user, Driver.company_id))
+    # Any other role, even an unknown one, only reaches its own record.
+    return select(Driver).where(Driver.user_id == user.id)
+
+
+def assignable_accounts(manager: User) -> Select[tuple[User]]:
+    """Driver accounts that a manager or admin can link to a new record."""
+    return select(User).where(User.role == "driver", _in_scope(manager, User.company_id))
+
+
+def _in_scope(manager: User, company_id: InstrumentedAttribute[int]) -> ColumnElement[bool]:
+    return true() if manager.role == "admin" else company_id == manager.company_id

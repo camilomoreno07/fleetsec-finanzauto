@@ -9,6 +9,7 @@ from sqlalchemy import URL, create_engine, text
 from app.api import auth, users
 from app.models import Base
 from app.security.logs import REQUEST_ID, RequestLogMiddleware, configure_logging
+from app.security.rate_limit import LoginLimits
 from app.seed import seed
 
 
@@ -19,11 +20,23 @@ def required(name: str, minimum: int = 1) -> str:
     return value
 
 
+def login_limit(name: str, default: int) -> int:
+    # The range leaves no value that turns the limit off.
+    value = os.getenv(name, str(default))
+    if not value.isdecimal() or not 1 <= int(value) <= 100:
+        raise RuntimeError(f"Missing or invalid configuration: {name}")
+    return int(value)
+
+
 def create_app() -> FastAPI:
     configure_logging()
     password = required("APP_DB_PASSWORD")
     jwt_key = required("APP_JWT_SECRET", 32)
     required("APP_EXPORT_KEY")
+    login_limits = LoginLimits(
+        per_account=login_limit("APP_LOGIN_ACCOUNT_LIMIT", 5),
+        per_ip=login_limit("APP_LOGIN_IP_LIMIT", 20),
+    )
     seed_demo = os.getenv("APP_SEED_DEMO") == "1"
     demo_password = required("APP_DEMO_PASSWORD", 12) if seed_demo else None
     url = URL.create(
@@ -44,6 +57,7 @@ def create_app() -> FastAPI:
     api = FastAPI(title="FleetSec", lifespan=lifespan)
     api.state.engine = engine
     api.state.jwt_key = jwt_key
+    api.state.login_limits = login_limits
     api.add_middleware(RequestLogMiddleware)
     api.include_router(auth.router)
     api.include_router(users.router)

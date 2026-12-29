@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.models import User
+from app.security.authorization import MANAGER_ROLES
 from app.security.tokens import read_token
 
 
@@ -30,3 +31,12 @@ def get_current_user(request: Request, credentials: Credentials, db: Database) -
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_current_manager(user: CurrentUser) -> User:
+    if user.role not in MANAGER_ROLES:
+        raise HTTPException(403, "Not enough permissions")
+    return user
+
+
+CurrentManager = Annotated[User, Depends(get_current_manager)]

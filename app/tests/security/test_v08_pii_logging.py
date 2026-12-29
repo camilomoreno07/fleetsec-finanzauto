@@ -1,13 +1,17 @@
 import json
 import logging
+import os
 from time import perf_counter
 from urllib.parse import urlencode
 
 import pytest
 from fastapi import Request
 from fastapi.testclient import TestClient
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
 
 from app.main import create_app
+from app.models import Driver, User
 from app.security.logs import JsonFormatter, configure_logging
 from app.security.redaction import redact_query, redact_text
 
@@ -156,19 +160,25 @@ def test_request_log_has_the_agreed_format(capsys: pytest.CaptureFixture[str]) -
 
 def test_driver_creation_is_traceable_without_pii(capsys: pytest.CaptureFixture[str]) -> None:
     api = create_app()
-
-    # The real endpoint arrives with task 2.3; this route logs the same event.
-    @api.post("/test-drivers", status_code=201)
-    def create_driver(driver: dict[str, str]) -> None:
-        logger.info("driver_created", extra={"driver_id": 15, **driver})
-
-    with TestClient(api) as client:
-        assert client.post("/test-drivers", json=PII).status_code == 201
+    fields = ("full_name", "national_id", "email", "phone", "license_number")
+    with TestClient(api) as client, Session(api.state.engine) as db:
+        # The seeded driver account that has no record yet.
+        account = db.scalars(select(User.id).where(User.email == "user16@example.com")).one()
+        login = {"email": "user11@example.com", "password": os.environ["APP_DEMO_PASSWORD"]}
+        token = client.post("/api/v1/auth/login", data=login).json()["access_token"]
+        response = client.post(
+            "/api/v1/drivers",
+            json={"user_id": account, **{name: PII[name] for name in fields}},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        db.execute(delete(Driver).where(Driver.user_id == account))
+        db.commit()
+    assert response.status_code == 201
 
     logs = read_logs(capsys)
     created = next(log for log in logs if log["event"] == "driver_created")
-    request = next(log for log in logs if log["event"] == "http_request")
-    assert created["driver_id"] == 15
+    request = next(log for log in logs if log.get("route") == "/api/v1/drivers")
+    assert created["driver_id"] == response.json()["id"]
     assert created["request_id"] == request["request_id"]
     assert_no_pii(logs)
 

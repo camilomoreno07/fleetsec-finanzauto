@@ -17,7 +17,8 @@ def seed(engine: Engine, password: str) -> None:
             db.add(Vehicle(company_id=company.id, plate=f"DEM10{index}", model="Volvo FH"))
             roles = ["fleet_manager", "driver", "driver", "driver"]
             if index == 1:
-                roles.append("admin")
+                # The last account has no driver record yet, so one can be created for it.
+                roles += ["admin", "driver"]
             for number, role in enumerate(roles, start=1):
                 code = f"{index}{number}"
                 user = User(
@@ -29,7 +30,7 @@ def seed(engine: Engine, password: str) -> None:
                     password_hash=hasher.hash(password),
                 )
                 db.add(user)
-                if role != "driver":
+                if role != "driver" or number == 6:
                     continue
                 db.flush()
                 driver = Driver(

@@ -1,12 +1,14 @@
+import json
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy import URL, create_engine, text
 
-from app.api import auth, users
+from app.api import auth, drivers, users
 from app.models import Base
 from app.security.logs import REQUEST_ID, RequestLogMiddleware, configure_logging
 from app.security.rate_limit import LoginLimits
@@ -61,12 +63,19 @@ def create_app() -> FastAPI:
     api.add_middleware(RequestLogMiddleware)
     api.include_router(auth.router)
     api.include_router(users.router)
+    api.include_router(drivers.router)
 
     @api.get("/health")
     def health() -> dict[str, str]:
         with engine.connect() as db:
             db.execute(text("SELECT 1"))
         return {"status": "ok"}
+
+    @api.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc: RequestValidationError) -> Response:
+        # The default answer repeats the rejected data, and fails if it is not valid Unicode.
+        errors = [{key: error[key] for key in ("type", "loc", "msg")} for error in exc.errors()]
+        return Response(json.dumps({"detail": errors}), 422, media_type="application/json")
 
     @api.exception_handler(Exception)
     async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:

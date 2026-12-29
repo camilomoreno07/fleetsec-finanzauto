@@ -33,7 +33,7 @@ def test_health_and_seed_survive_restart() -> None:
             assert db.scalar(text("SELECT current_user")) == "app_user"
             assert db.scalar(text("SHOW is_superuser")) == "off"
             assert db.scalar(text("SELECT count(*) FROM companies")) == 2
-            assert db.scalar(text("SELECT count(*) FROM users")) == 9
+            assert db.scalar(text("SELECT count(*) FROM users")) == 10
             assert db.scalar(text("SELECT count(*) FROM drivers")) == 6
             assert db.scalar(text("SELECT count(*) FROM documents")) >= 2
             assert db.scalar(text("SELECT count(*) FROM vehicles")) >= 2

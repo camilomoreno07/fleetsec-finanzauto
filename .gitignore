@@ -19,3 +19,4 @@ __pycache__/
 
 # Evidencia local
 docs/evidence/**/*.local
+/openspec/

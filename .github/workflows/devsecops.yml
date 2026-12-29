@@ -179,6 +179,7 @@ jobs:
           python3 scripts/trivy_image.py
 
       - name: Construir imagen de ejecución de la API
+        id: build
         run: |
           docker build --target runtime -t "fleetsec-api:$GITHUB_SHA" .
           docker save -o "$RUNNER_TEMP/runtime.tar" "fleetsec-api:$GITHUB_SHA"
@@ -198,6 +199,26 @@ jobs:
         with:
           name: trivy-image-report
           path: ${{ runner.temp }}/trivy-image.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Generar y validar SBOM CycloneDX
+        id: sbom
+        shell: bash
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          python3 scripts/test_validate_sbom.py
+          docker run --rm --network none -v "$RUNNER_TEMP/runtime.tar:/runtime.tar:ro" \
+            "$TRIVY_IMAGE" image --input /runtime.tar --format cyclonedx \
+            > "$RUNNER_TEMP/sbom.cdx.json"
+          python3 scripts/validate_sbom.py "$RUNNER_TEMP/sbom.cdx.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar SBOM CycloneDX
+        if: ${{ !cancelled() && steps.sbom.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx
+          path: ${{ runner.temp }}/sbom.cdx.json
           if-no-files-found: error
           retention-days: 30
 

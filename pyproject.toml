@@ -10,6 +10,7 @@ dependencies = [
   "argon2-cffi",
   "pyjwt",
   "python-multipart",
+  "defusedxml>=0.7.1",
 ]
 
 [dependency-groups]

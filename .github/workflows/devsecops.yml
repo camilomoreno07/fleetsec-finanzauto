@@ -5,16 +5,20 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, edited]
+  pull_request_review:
+    types: [submitted, dismissed]
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 jobs:
   gitleaks:
+    if: github.event_name == 'push' || github.event.pull_request.base.ref == 'main'
     name: Gitleaks - Secretos
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -59,6 +63,7 @@ jobs:
           retention-days: 30
 
   pytest:
+    if: github.event_name == 'push' || github.event.pull_request.base.ref == 'main'
     name: Pytest + PostgreSQL
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -68,10 +73,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Probar política de emergencia
+        run: python3 scripts/test_break_glass.py
+
       - name: Ejecutar pruebas de la API con PostgreSQL
         run: make test
 
   semgrep:
+    if: github.event_name == 'push' || github.event.pull_request.base.ref == 'main'
     name: Semgrep - SAST
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -127,6 +136,7 @@ jobs:
           retention-days: 30
 
   sca:
+    if: github.event_name == 'push' || github.event.pull_request.base.ref == 'main'
     name: Trivy - SCA
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -162,6 +172,7 @@ jobs:
           retention-days: 30
 
   image:
+    if: github.event_name == 'push' || github.event.pull_request.base.ref == 'main'
     name: Trivy - Image
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -223,6 +234,7 @@ jobs:
           retention-days: 30
 
   checkov:
+    if: github.event_name == 'push' || github.event.pull_request.base.ref == 'main'
     name: Checkov - IaC
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -247,13 +259,37 @@ jobs:
           retention-days: 30
 
   security-gate:
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
     name: Security Gate
-    if: always()
+    if: always() && (github.event_name == 'push' || github.event.pull_request.base.ref == 'main')
     needs: [gitleaks, pytest, semgrep, sca, image, checkov]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name != 'push'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verificar solicitudes de emergencia
+        if: github.event_name != 'push'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          if git diff --quiet "$BASE_SHA...$HEAD_SHA" -- security/break-glass; then
+            echo "Sin solicitud de emergencia." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git show "$BASE_SHA:scripts/break_glass.py" > "$RUNNER_TEMP/emergency.py"
+          python3 -I "$RUNNER_TEMP/emergency.py" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Evaluar controles
+        if: always()
         env:
           RESULTADOS: ${{ toJSON(needs) }}
         run: |

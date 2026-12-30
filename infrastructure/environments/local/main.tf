@@ -22,6 +22,7 @@ module "security_baseline" {
     home                   = "us-east-1"
     regions                = ["us-east-1", "us-west-2"]
     domain                 = "origin.example.com"
+    alert_email            = "security@example.com"
     certificate            = "arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555"
   }
 }

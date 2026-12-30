@@ -1,6 +1,13 @@
 locals {
-  prefix  = "fleetsec-${var.account}-${var.home}"
-  root    = "arn:aws:iam::${var.account}:root"
+  prefix = "fleetsec-${var.account}-${var.home}"
+  root   = "arn:aws:iam::${var.account}:root"
+  key_admin = {
+    Sid       = "DelegateToAccountIAM"
+    Effect    = "Allow"
+    Principal = { AWS = local.root }
+    Action    = ["kms:DescribeKey", "kms:GetKeyPolicy", "kms:PutKeyPolicy", "kms:ListResourceTags", "kms:TagResource", "kms:UntagResource", "kms:EnableKeyRotation", "kms:GetKeyRotationStatus", "kms:CreateGrant", "kms:Encrypt", "kms:Decrypt", "kms:ReEncryptFrom", "kms:ReEncryptTo", "kms:GenerateDataKey", "kms:GenerateDataKeyWithoutPlaintext"]
+    Resource  = "*"
+  }
   buckets = toset(["documents", "logs", "config", "flow"])
 }
 resource "aws_kms_key" "service" {
@@ -12,13 +19,7 @@ resource "aws_kms_key" "service" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      {
-        Sid       = "DelegateToAccountIAM"
-        Effect    = "Allow"
-        Principal = { AWS = local.root }
-        Action    = ["kms:DescribeKey", "kms:GetKeyPolicy", "kms:PutKeyPolicy", "kms:ListResourceTags", "kms:TagResource", "kms:UntagResource", "kms:EnableKeyRotation", "kms:GetKeyRotationStatus", "kms:CreateGrant", "kms:Encrypt", "kms:Decrypt", "kms:ReEncryptFrom", "kms:ReEncryptTo", "kms:GenerateDataKey", "kms:GenerateDataKeyWithoutPlaintext"]
-        Resource  = "*"
-      },
+      local.key_admin,
       { Sid       = "ScopedDelivery", Effect = "Allow",
         Principal = { Service = each.key == "s3" ? ["cloudtrail.amazonaws.com", "delivery.logs.amazonaws.com", "config.amazonaws.com"] : ["secretsmanager.amazonaws.com"] },
         Action    = ["kms:GenerateDataKey", "kms:DescribeKey", "kms:Decrypt"], Resource = "*",

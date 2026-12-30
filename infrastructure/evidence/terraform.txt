@@ -1,0 +1,24 @@
+cb66ec2122b18391b9f6b7576b3315f1c1745085
+Success! The configuration is valid.
+
+Terraform v1.9.5
+on darwin_arm64
++ provider registry.terraform.io/hashicorp/aws v6.75.0
+tests/api.tftest.hcl... in progress
+  run "api_from_alb_only"... pass
+tests/api.tftest.hcl... tearing down
+tests/api.tftest.hcl... pass
+tests/platform.tftest.hcl... in progress
+  run "segmentation"... pass
+  run "data_protection"... pass
+  run "monitoring"... pass
+  run "perimeter"... pass
+  run "secure_defaults"... pass
+  run "alert_delivery"... pass
+tests/platform.tftest.hcl... tearing down
+tests/platform.tftest.hcl... pass
+
+Success! 7 passed, 0 failed.
+Using local AWS provider 6.75.0 (darwin_arm64)
+Success! The configuration is valid.
+Plan: 125 to add, 0 to change, 0 to destroy.

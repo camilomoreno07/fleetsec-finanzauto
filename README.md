@@ -8,7 +8,7 @@ FleetSec permite consultar vehículos, gestionar conductores e importar telemetr
 
 | Punto | Qué revisar | Evidencia |
 | --- | --- | --- |
-| 01 · DevSecOps | Cómo se decide si un cambio pasa y qué ocurre en una emergencia | [Workflow](.github/workflows/devsecops.yml) · [Tiempos](docs/devsecops.md) · [Simulacro](docs/break-glass.md) |
+| 01 · DevSecOps | Cómo se decide si un cambio pasa y qué ocurre en una emergencia | [Workflow](.github/workflows/devsecops.yml) · [Tiempos](docs/devsecops.md) · [DAST](docs/security/dast.md) · [Simulacro](docs/break-glass.md) |
 | 02 · API segura | Qué comportamiento protege cada una de las diez remediaciones | [Contrato OpenAPI](app/openapi.yaml) · [Pruebas de regresión](docs/evidence/remediations/README.md) |
 | 03 · AWS | Qué controles se evaluaron y qué brechas persisten | [Módulo y validación](infrastructure/README.md) · [Matriz de cumplimiento](#entregable-03-cumplimiento-de-aws) |
 | 04 · Incidente | Qué señales investigar y qué decisiones tomar durante las primeras dos horas | [Indicadores](detection/threat-intelligence/README.md) · [Sigma](detection/sigma/README.md) · [Respuesta](incident-response/README.md) · [Resumen ejecutivo](incident-response/executive-summary/CEO.pdf) |
@@ -35,7 +35,8 @@ Las pruebas usan una base temporal aislada. El segundo comando detiene la demost
 
 ## Cómo interpretar los resultados
 
-- La [ejecución #69](https://github.com/camilomoreno07/fleetsec-finanzauto/actions/runs/52770897456) tardó 70 segundos sin DAST. El [simulacro](docs/break-glass.md) documenta los rechazos con cero y una aprobación, la aceptación con dos y el cierre del ejercicio. El gate valida las aprobaciones automáticamente. Quien hace el merge debe comprobar el resultado vigente.
+- La [ejecución #75](https://github.com/camilomoreno07/fleetsec-finanzauto/actions/runs/52780268885) completó los nueve trabajos en 4 minutos y 10 segundos. ZAP cubrió 13 de las 14 operaciones del contrato (92,9 %) con un JWT, sin hallazgos HIGH. Abrió tres Issues MEDIUM sobre la página de documentación: [#37](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/37), [#38](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/38) y [#39](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/39).
+- El [simulacro](docs/break-glass.md) documenta los rechazos con cero y una aprobación, la aceptación con dos y el cierre del ejercicio. El gate valida las aprobaciones automáticamente. Quien hace el merge debe comprobar el resultado vigente.
 - El [registro de regresión](docs/evidence/remediations/README.md) documenta 281 pruebas aprobadas en `e754683`. Las 273 de seguridad ya están incluidas. El informe VAPT sigue pendiente de publicación.
 - La matriz AWS reúne 18 controles PASS, 5 FAIL y 3 N/A. Terraform se validó en local con AWS Emulator.
 - El punto 04 es un ejercicio de mesa con una cronología simulada. El [playbook](incident-response/playbooks/containment.md) describe las acciones propuestas.
@@ -51,7 +52,7 @@ Usé Codex y Claude Code para preparar cambios, redactar pruebas y revisar docum
 
 ## Desafíos y próximos pasos
 
-1. Publicar la evidencia del análisis dinámico autenticado (DAST), comprobar la cobertura mínima del 80 % del contrato OpenAPI y medir el pipeline completo frente al límite de 15 minutos.
+1. Ampliar el DAST a la consulta de proveedores externos, la única operación sin cubrir, y repetirlo con cuentas de distintos roles.
 2. Publicar el informe VAPT y el video de sustentación. Mantener diferenciadas las pruebas de regresión y las evidencias del informe.
 3. Ampliar AWS Config a las regiones pendientes, registrar los accesos al bucket de CloudTrail y validar en una cuenta autorizada los controles que dependen de su estado. La validación local no acredita un despliegue.
 

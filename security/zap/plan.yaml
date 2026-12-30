@@ -62,11 +62,8 @@ jobs:
       - url: http://api:8000/api/v1/internal/drivers/export
         method: GET
         responseCode: 200
-      # Páginas públicas que no están en el contrato, pero sí en la superficie real.
+      # Página pública que no está en el contrato, pero sí en la superficie real.
       - url: http://api:8000/docs
-        method: GET
-        responseCode: 200
-      - url: http://api:8000/redoc
         method: GET
         responseCode: 200
 

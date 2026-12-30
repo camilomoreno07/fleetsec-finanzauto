@@ -57,7 +57,7 @@ resource "aws_vpc_security_group_ingress_rule" "https" {
   ip_protocol       = "tcp"
   from_port         = 443
   to_port           = 443
-  cidr_ipv4         = "0.0.0.0/0"
+  prefix_list_id    = var.cloudfront_prefix_list
 }
 resource "aws_vpc_security_group_egress_rule" "api" {
   security_group_id            = var.alb_id

@@ -1,14 +1,17 @@
 mock_provider "aws" {}
 variables {
-  vpc_id          = "vpc-0123456789abcdef0"
-  api_id          = "sg-0123456789abcdef0"
-  alb_id          = "sg-0123456789abcdef1"
-  rotation_lambda = "arn:aws:lambda:us-east-1:123456789012:function:fleetsec-rotate"
-  account         = "123456789012"
-  home            = "us-east-1"
-  regions         = ["us-east-1", "us-west-2"]
-  domain          = "origin.example.com"
-  certificate     = "arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555"
+  vpc_id                 = "vpc-0123456789abcdef0"
+  api_id                 = "sg-0123456789abcdef0"
+  alb_id                 = "sg-0123456789abcdef1"
+  viewer_certificate     = "arn:aws:acm:us-east-1:123456789012:certificate/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+  viewer_domain          = "api.example.com"
+  cloudfront_prefix_list = "pl-0123456789abcdef0"
+  rotation_lambda        = "arn:aws:lambda:us-east-1:123456789012:function:fleetsec-rotate"
+  account                = "123456789012"
+  home                   = "us-east-1"
+  regions                = ["us-east-1", "us-west-2"]
+  domain                 = "origin.example.com"
+  certificate            = "arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555"
 }
 run "segmentation" {
   command = plan
@@ -60,5 +63,20 @@ run "monitoring" {
   assert {
     condition     = length(aws_guardduty_detector.regional) == 2 && length(aws_guardduty_detector_feature.protection) == 4 && length(aws_cloudwatch_event_target.high) == 2 && alltrue([for r in aws_cloudwatch_event_rule.high : jsondecode(r.event_pattern).detail.severity[0].numeric[1] == 7])
     error_message = "Require both protections and HIGH+ alerts in each region."
+  }
+}
+
+run "perimeter" {
+  command = plan
+  module {
+    source = "./modules/security-baseline/platform"
+  }
+  assert {
+    condition     = length(aws_wafv2_web_acl.api) == 2 && aws_wafv2_web_acl.api["CLOUDFRONT"].region == "us-east-1" && alltrue([for acl in aws_wafv2_web_acl.api : length(acl.rule) == 5])
+    error_message = "Both endpoints need the managed groups, geo and login rules."
+  }
+  assert {
+    condition     = aws_lb_listener.https.default_action[0].type == "fixed-response" && aws_lb.api.internal == false && aws_lb_listener.https.port == 443 && aws_cloudfront_distribution.api.enabled && aws_vpc_security_group_ingress_rule.https.cidr_ipv4 == null
+    error_message = "Require TLS from CloudFront only."
   }
 }

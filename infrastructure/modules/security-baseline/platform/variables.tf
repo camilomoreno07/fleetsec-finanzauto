@@ -24,3 +24,6 @@ variable "regions" {
   default = null
 }
 variable "rotation_lambda" { type = string }
+variable "cloudfront_prefix_list" { type = string }
+variable "viewer_certificate" { type = string }
+variable "viewer_domain" { type = string }

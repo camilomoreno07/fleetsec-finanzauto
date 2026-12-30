@@ -1,23 +1,59 @@
-# FleetSec — Finanzauto
+# FleetSec — Seguridad de una plataforma de telemetría
 
-Prueba técnica de Ingeniero de Ciberseguridad: pipeline DevSecOps, VAPT, hardening de AWS con Terraform y respuesta a incidentes.
+FleetSec permite consultar vehículos, gestionar conductores e importar telemetría. La API usa FastAPI y PostgreSQL y se ejecuta en local con datos ficticios. Para comprobar el aislamiento entre empresas, consulta las [pruebas de regresión](docs/evidence/remediations/README.md). Para revisar cómo se decide si un cambio puede integrarse, empieza por el [simulacro de doble aprobación](docs/break-glass.md#simulacro-del-30-de-diciembre-de-2026).
 
-| Entregable | Dónde está |
-|---|---|
-| 01. Pipeline DevSecOps | [`.github/workflows/`](.github/workflows/) y [`docs/security/`](docs/security/) |
-| 02. Remediación | [`docs/evidence/remediations/`](docs/evidence/remediations/README.md) |
-| 03. Hardening de AWS | [`infrastructure/`](infrastructure/README.md) y la tabla de esta página |
-| 04. Detección y respuesta | [`detection/sigma/`](detection/sigma/README.md), [`detection/threat-intelligence/`](detection/threat-intelligence/README.md) e [`incident-response/`](incident-response/README.md) |
+[Arranque local](#arranque-local) · [Resultados](#cómo-interpretar-los-resultados) · [Reporte de IA](#reporte-de-ia) · [Desafíos y próximos pasos](#desafíos-y-próximos-pasos)
 
-## Levantar la API segura
+## Guía de evaluación
 
-Requiere Docker con Docker Compose y `make`.
+| Punto | Qué revisar | Evidencia |
+| --- | --- | --- |
+| 01 · DevSecOps | Cómo se decide si un cambio pasa y qué ocurre en una emergencia | [Workflow](.github/workflows/devsecops.yml) · [Tiempos](docs/devsecops.md) · [Simulacro](docs/break-glass.md) |
+| 02 · API segura | Qué comportamiento protege cada una de las diez remediaciones | [Contrato OpenAPI](app/openapi.yaml) · [Pruebas de regresión](docs/evidence/remediations/README.md) |
+| 03 · AWS | Qué controles se evaluaron y qué brechas persisten | [Módulo y validación](infrastructure/README.md) · [Matriz de cumplimiento](#entregable-03-cumplimiento-de-aws) |
+| 04 · Incidente | Qué señales investigar y qué decisiones tomar durante las primeras dos horas | [Indicadores](detection/threat-intelligence/README.md) · [Sigma](detection/sigma/README.md) · [Respuesta](incident-response/README.md) · [Resumen ejecutivo](incident-response/executive-summary/CEO.pdf) |
+
+## Arranque local
+
+Necesitas Docker en ejecución, Docker Compose v2, Make, OpenSSL y curl con soporte para `--retry-all-errors`. Comprueba que el puerto local 8000 esté libre. Desde la raíz del repositorio, inicia la API y PostgreSQL.
 
 ```bash
 make secure
+curl --retry 15 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:8000/health
 ```
 
-La API queda en `http://127.0.0.1:8000`. `make test` ejecuta las pruebas con una base temporal.
+Durante el arranque, curl puede mostrar un error transitorio y volver a intentarlo. La respuesta final esperada es `{"status":"ok"}`. El [endpoint de salud](app/main.py) consulta PostgreSQL antes de responder. Si la API tarda en iniciar, consulta el estado de los servicios con `docker compose --env-file .env.secure -f compose.secure.yml ps`.
+
+El [Makefile](Makefile) genera las claves locales en `.env.secure`. Mantén ese archivo fuera de Git y de las capturas. [Compose](compose.secure.yml) publica la API en el puerto 8000 de la interfaz local.
+
+```bash
+make test
+make down-secure
+```
+
+Las pruebas usan una base temporal aislada. El segundo comando detiene la demostración y conserva el volumen de datos.
+
+## Cómo interpretar los resultados
+
+- La [ejecución #69](https://github.com/camilomoreno07/fleetsec-finanzauto/actions/runs/52770897456) tardó 70 segundos sin DAST. El [simulacro](docs/break-glass.md) documenta los rechazos con cero y una aprobación, la aceptación con dos y el cierre del ejercicio. El gate valida las aprobaciones automáticamente. Quien hace el merge debe comprobar el resultado vigente.
+- El [registro de regresión](docs/evidence/remediations/README.md) documenta 281 pruebas aprobadas en `e754683`. Las 273 de seguridad ya están incluidas. El informe VAPT sigue pendiente de publicación.
+- La matriz AWS reúne 18 controles PASS, 5 FAIL y 3 N/A. Terraform se validó en local con AWS Emulator.
+- El punto 04 es un ejercicio de mesa con una cronología simulada. El [playbook](incident-response/playbooks/containment.md) describe las acciones propuestas.
+
+## Reporte de IA
+
+Usé Codex y Claude Code para preparar cambios, redactar pruebas y revisar documentación. Contrasté los resultados con las pruebas y los controles de integración. Dos correcciones muestran por qué fue necesaria esa revisión.
+
+| Herramienta | Problema detectado | Corrección y comprobación |
+| --- | --- | --- |
+| Codex | El validador de imagen aceptó un inventario vacío en una prueba negativa. | Se exigió una lista no vacía de paquetes del sistema operativo y se repitió el [caso de prueba](scripts/test_trivy_image.py). |
+| Claude Code | La primera expresión de filtrado de correos tardó 13 segundos ante una entrada de 60 000 caracteres. | Se limitaron las repeticiones y se añadió una [prueba de tiempo](app/tests/security/test_v08_pii_logging.py). |
+
+## Desafíos y próximos pasos
+
+1. Publicar la evidencia del análisis dinámico autenticado (DAST), comprobar la cobertura mínima del 80 % del contrato OpenAPI y medir el pipeline completo frente al límite de 15 minutos.
+2. Publicar el informe VAPT y el video de sustentación. Mantener diferenciadas las pruebas de regresión y las evidencias del informe.
+3. Ampliar AWS Config a las regiones pendientes, registrar los accesos al bucket de CloudTrail y validar en una cuenta autorizada los controles que dependen de su estado. La validación local no acredita un despliegue.
 
 ## Entregable 03: cumplimiento de AWS
 

@@ -1,0 +1,7 @@
+# The emergency gate requires both owners on the same PR revision.
+/security/break-glass/ @FranzFerro @camorenopi
+/.github/CODEOWNERS @FranzFerro @camorenopi
+/.github/workflows/ @FranzFerro @camorenopi
+/scripts/break_glass.py @FranzFerro @camorenopi
+/scripts/test_break_glass.py @FranzFerro @camorenopi
+/docs/break-glass.md @FranzFerro @camorenopi

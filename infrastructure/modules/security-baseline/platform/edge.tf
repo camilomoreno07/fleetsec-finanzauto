@@ -112,3 +112,7 @@ resource "aws_cloudfront_distribution" "api" {
   }
   depends_on = [aws_lb_listener_rule.distribution, aws_wafv2_web_acl_association.regional]
 }
+
+output "target_group_arn" {
+  value = aws_lb_target_group.api.arn
+}

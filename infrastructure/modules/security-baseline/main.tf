@@ -76,3 +76,10 @@ module "platform" {
   domain                 = var.platform.domain
   regions                = var.platform.regions
 }
+
+output "api_task_role_arn" {
+  value = one(module.platform[*].api_task_role_arn)
+}
+output "api_target_group_arn" {
+  value = one(module.platform[*].target_group_arn)
+}

@@ -61,6 +61,9 @@ resource "aws_s3_bucket_lifecycle_configuration" "archive" {
     id     = "archive"
     status = "Enabled"
     filter {}
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
     transition {
       days          = 180
       storage_class = "GLACIER"
@@ -96,6 +99,7 @@ resource "aws_db_instance" "db" {
   identifier                      = "fleetsec"
   engine                          = "postgres"
   engine_version                  = "16"
+  auto_minor_version_upgrade      = true
   instance_class                  = "db.t4g.medium"
   allocated_storage               = 30
   storage_type                    = "gp3"
@@ -121,4 +125,13 @@ resource "aws_secretsmanager_secret_rotation" "owner" {
   rotation_rules {
     automatically_after_days = 30
   }
+}
+
+resource "aws_s3_bucket_public_access_block" "private" {
+  for_each                = local.buckets
+  bucket                  = aws_s3_bucket.store[each.key].id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
 }

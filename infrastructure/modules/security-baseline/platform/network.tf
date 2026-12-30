@@ -83,3 +83,8 @@ resource "aws_vpc_security_group_ingress_rule" "database" {
   from_port                    = 5432
   to_port                      = 5432
 }
+
+# Adopt only the default group of the dedicated FleetSec VPC.
+resource "aws_default_security_group" "closed" {
+  vpc_id = var.vpc_id
+}

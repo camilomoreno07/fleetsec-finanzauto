@@ -80,3 +80,22 @@ run "perimeter" {
     error_message = "Require TLS from CloudFront only."
   }
 }
+
+run "secure_defaults" {
+  command = plan
+  module {
+    source = "./modules/security-baseline/platform"
+  }
+  assert {
+    condition     = alltrue([for b in aws_s3_bucket_public_access_block.private : b.block_public_acls && b.block_public_policy && b.ignore_public_acls && b.restrict_public_buckets]) && length(aws_s3_bucket_public_access_block.private) == 4 && aws_db_instance.db.auto_minor_version_upgrade
+    error_message = "Protect each bucket and patch PostgreSQL."
+  }
+  assert {
+    condition     = alltrue([for acl in aws_wafv2_web_acl.api : alltrue([for r in acl.rule : one(one(r.statement).rate_based_statement).limit == 1000 && one(one(r.statement).rate_based_statement).evaluation_window_sec == 300 && one(one(one(one(r.statement).rate_based_statement).scope_down_statement).byte_match_statement).search_string == "/api/v1/auth/login" if r.name == "LoginRate"])])
+    error_message = "Expected 1000 requests per five minutes on login."
+  }
+  assert {
+    condition     = alltrue([for acl in aws_wafv2_web_acl.api : toset([for r in acl.rule : r.name]) == toset(concat(local.managed, ["Countries", "LoginRate"]))])
+    error_message = "WAF rules missing."
+  }
+}

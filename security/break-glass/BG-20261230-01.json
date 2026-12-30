@@ -1,0 +1,8 @@
+{
+  "reason": "SIMULACRO. Comprobar el registro de emergencia y las dos aprobaciones independientes en GitHub Actions.",
+  "owner": "camilomoreno07",
+  "scope": "Solo este registro de prueba. Sin despliegue, cambios de servicio ni excepciones a los controles técnicos.",
+  "rollback": "Cerrar el PR sin integrar y cerrar el Issue CRITICAL con el resultado del simulacro. No hay recursos que revertir.",
+  "created_at": "2026-12-30T14:08:19Z",
+  "expires_at": "2026-12-31T04:59:59Z"
+}

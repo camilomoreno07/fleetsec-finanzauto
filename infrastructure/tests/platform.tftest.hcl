@@ -43,3 +43,22 @@ run "data_protection" {
     error_message = "Require strong passwords."
   }
 }
+
+run "monitoring" {
+  command = plan
+  module {
+    source = "./modules/security-baseline/platform"
+  }
+  assert {
+    condition     = length(aws_flow_log.destination) == 2 && aws_cloudtrail.account.is_multi_region_trail && aws_cloudtrail.account.enable_log_file_validation && length(aws_cloudwatch_log_metric_filter.event) == 4 && length(aws_cloudwatch_metric_alarm.event) == 4
+    error_message = "Audit destinations or alarms missing."
+  }
+  assert {
+    condition     = aws_config_configuration_recorder_status.account.is_enabled && length(aws_config_config_rule.account) == 7 && length(aws_securityhub_standards_subscription.standard) == 2
+    error_message = "Missing Config or Security Hub coverage."
+  }
+  assert {
+    condition     = length(aws_guardduty_detector.regional) == 2 && length(aws_guardduty_detector_feature.protection) == 4 && length(aws_cloudwatch_event_target.high) == 2 && alltrue([for r in aws_cloudwatch_event_rule.high : jsondecode(r.event_pattern).detail.severity[0].numeric[1] == 7])
+    error_message = "Require both protections and HIGH+ alerts in each region."
+  }
+}

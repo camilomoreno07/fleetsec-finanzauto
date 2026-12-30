@@ -1,7 +1,7 @@
 locals {
   prefix  = "fleetsec-${var.account}-${var.home}"
   root    = "arn:aws:iam::${var.account}:root"
-  buckets = toset(["documents", "logs"])
+  buckets = toset(["documents", "logs", "config", "flow"])
 }
 resource "aws_kms_key" "service" {
   for_each                = toset(["rds", "s3", "ecs"])

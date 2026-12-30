@@ -1,0 +1,352 @@
+{
+  "summary": {
+    "passed": 227,
+    "failed": 34,
+    "skipped": 0,
+    "parsing_errors": 0,
+    "resource_count": 101,
+    "checkov_version": "3.4.20"
+  },
+  "failed": [
+    {
+      "check_id": "CKV_AWS_158",
+      "check_name": "Ensure that CloudWatch Log Group is encrypted by KMS",
+      "resource": "module.security_baseline.module.platform.aws_cloudwatch_log_group.audit[\"flow\"]",
+      "file_path": "/modules/security-baseline/platform/audit.tf",
+      "file_line_range": [
+        38,
+        42
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_252",
+      "check_name": "Ensure CloudTrail defines an SNS Topic",
+      "resource": "module.security_baseline.module.platform.aws_cloudtrail.account",
+      "file_path": "/modules/security-baseline/platform/audit.tf",
+      "file_line_range": [
+        67,
+        79
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_158",
+      "check_name": "Ensure that CloudWatch Log Group is encrypted by KMS",
+      "resource": "module.security_baseline.module.platform.aws_cloudwatch_log_group.audit[\"trail\"]",
+      "file_path": "/modules/security-baseline/platform/audit.tf",
+      "file_line_range": [
+        38,
+        42
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_91",
+      "check_name": "Ensure the ELBv2 (Application/Network) has access logging enabled",
+      "resource": "module.security_baseline.module.platform.aws_lb.api",
+      "file_path": "/modules/security-baseline/platform/edge.tf",
+      "file_line_range": [
+        1,
+        10
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_310",
+      "check_name": "Ensure CloudFront distributions should have origin failover configured",
+      "resource": "module.security_baseline.module.platform.aws_cloudfront_distribution.api",
+      "file_path": "/modules/security-baseline/platform/edge.tf",
+      "file_line_range": [
+        70,
+        114
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_86",
+      "check_name": "Ensure CloudFront distribution has Access Logging enabled",
+      "resource": "module.security_baseline.module.platform.aws_cloudfront_distribution.api",
+      "file_path": "/modules/security-baseline/platform/edge.tf",
+      "file_line_range": [
+        70,
+        114
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_305",
+      "check_name": "Ensure CloudFront distribution has a default root object configured",
+      "resource": "module.security_baseline.module.platform.aws_cloudfront_distribution.api",
+      "file_path": "/modules/security-baseline/platform/edge.tf",
+      "file_line_range": [
+        70,
+        114
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_161",
+      "check_name": "Ensure RDS database has IAM authentication enabled",
+      "resource": "module.security_baseline.module.platform.aws_db_instance.db",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        99,
+        122
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_118",
+      "check_name": "Ensure that enhanced monitoring is enabled for Amazon RDS instances",
+      "resource": "module.security_baseline.module.platform.aws_db_instance.db",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        99,
+        122
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_353",
+      "check_name": "Ensure that RDS instances have performance insights enabled",
+      "resource": "module.security_baseline.module.platform.aws_db_instance.db",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        99,
+        122
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_5",
+      "check_name": "Ensure that Security Groups are attached to another resource",
+      "resource": "module.security_baseline.aws_security_group.api",
+      "file_path": "/modules/security-baseline/main.tf",
+      "file_line_range": [
+        24,
+        32
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_62",
+      "check_name": "Ensure S3 buckets should have event notifications enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"logs\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_62",
+      "check_name": "Ensure S3 buckets should have event notifications enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"flow\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_62",
+      "check_name": "Ensure S3 buckets should have event notifications enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"documents\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_62",
+      "check_name": "Ensure S3 buckets should have event notifications enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"config\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_32",
+      "check_name": "Ensure CloudFront distribution has a response headers policy attached",
+      "resource": "module.security_baseline.module.platform.aws_cloudfront_distribution.api",
+      "file_path": "/modules/security-baseline/platform/edge.tf",
+      "file_line_range": [
+        70,
+        114
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_31",
+      "check_name": "Ensure WAF2 has a Logging Configuration",
+      "resource": "module.security_baseline.module.platform.aws_wafv2_web_acl.api[\"CLOUDFRONT\"]",
+      "file_path": "/modules/security-baseline/platform/waf.tf",
+      "file_line_range": [
+        4,
+        118
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_31",
+      "check_name": "Ensure WAF2 has a Logging Configuration",
+      "resource": "module.security_baseline.module.platform.aws_wafv2_web_acl.api[\"REGIONAL\"]",
+      "file_path": "/modules/security-baseline/platform/waf.tf",
+      "file_line_range": [
+        4,
+        118
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_378",
+      "check_name": "Ensure AWS Load Balancer doesn't use HTTP protocol",
+      "resource": "module.security_baseline.module.platform.aws_lb_target_group.api",
+      "file_path": "/modules/security-baseline/platform/edge.tf",
+      "file_line_range": [
+        11,
+        19
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_144",
+      "check_name": "Ensure that S3 bucket has cross-region replication enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"logs\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_144",
+      "check_name": "Ensure that S3 bucket has cross-region replication enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"flow\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_144",
+      "check_name": "Ensure that S3 bucket has cross-region replication enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"documents\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_144",
+      "check_name": "Ensure that S3 bucket has cross-region replication enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"config\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_3",
+      "check_name": "Ensure GuardDuty is enabled to specific org/region",
+      "resource": "module.security_baseline.module.platform.aws_guardduty_detector.regional",
+      "file_path": "/modules/security-baseline/platform/regional.tf",
+      "file_line_range": [
+        9,
+        13
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_1",
+      "check_name": "Ensure that all NACL are attached to subnets",
+      "resource": "module.security_baseline.module.platform.aws_network_acl.data",
+      "file_path": "/modules/security-baseline/platform/network.tf",
+      "file_line_range": [
+        33,
+        36
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_64",
+      "check_name": "Ensure KMS key Policy is defined",
+      "resource": "module.security_baseline.module.platform.aws_kms_key.service[\"rds\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        13,
+        29
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_64",
+      "check_name": "Ensure KMS key Policy is defined",
+      "resource": "module.security_baseline.module.platform.aws_kms_key.service[\"ecs\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        13,
+        29
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_64",
+      "check_name": "Ensure KMS key Policy is defined",
+      "resource": "module.security_baseline.module.platform.aws_kms_key.service[\"s3\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        13,
+        29
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_18",
+      "check_name": "Ensure the S3 bucket has access logging enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"logs\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_18",
+      "check_name": "Ensure the S3 bucket has access logging enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"flow\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_18",
+      "check_name": "Ensure the S3 bucket has access logging enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"documents\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV_AWS_18",
+      "check_name": "Ensure the S3 bucket has access logging enabled",
+      "resource": "module.security_baseline.module.platform.aws_s3_bucket.store[\"config\"]",
+      "file_path": "/modules/security-baseline/platform/storage.tf",
+      "file_line_range": [
+        36,
+        40
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_47",
+      "check_name": "Ensure AWS CloudFront attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "resource": "module.security_baseline.module.platform.aws_cloudfront_distribution.api",
+      "file_path": "/modules/security-baseline/platform/edge.tf",
+      "file_line_range": [
+        70,
+        114
+      ]
+    },
+    {
+      "check_id": "CKV2_AWS_76",
+      "check_name": "Ensure AWS ALB attached WAFv2 WebACL is configured with AMR for Log4j Vulnerability",
+      "resource": "module.security_baseline.module.platform.aws_lb.api",
+      "file_path": "/modules/security-baseline/platform/edge.tf",
+      "file_line_range": [
+        1,
+        10
+      ]
+    }
+  ]
+}

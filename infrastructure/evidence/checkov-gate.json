@@ -1,0 +1,92 @@
+{
+  "summary": {
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "parsing_errors": 0,
+    "resource_count": 101,
+    "checkov_version": "3.4.20"
+  },
+  "passed": [
+    {
+      "check_id": "CKV_AWS_25",
+      "resource": "aws_security_group.alb",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_24",
+      "resource": "aws_security_group.alb",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_25",
+      "resource": "module.security_baseline.aws_security_group.api",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_24",
+      "resource": "module.security_baseline.aws_security_group.api",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_25",
+      "resource": "module.security_baseline.aws_vpc_security_group_ingress_rule.from_alb",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_24",
+      "resource": "module.security_baseline.aws_vpc_security_group_ingress_rule.from_alb",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_25",
+      "resource": "module.security_baseline.module.platform.aws_security_group.secrets",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_24",
+      "resource": "module.security_baseline.module.platform.aws_security_group.secrets",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_25",
+      "resource": "module.security_baseline.module.platform.aws_vpc_security_group_ingress_rule.secrets",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_24",
+      "resource": "module.security_baseline.module.platform.aws_vpc_security_group_ingress_rule.secrets",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_25",
+      "resource": "module.security_baseline.module.platform.aws_security_group.database",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_24",
+      "resource": "module.security_baseline.module.platform.aws_security_group.database",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_25",
+      "resource": "module.security_baseline.module.platform.aws_vpc_security_group_ingress_rule.https",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_24",
+      "resource": "module.security_baseline.module.platform.aws_vpc_security_group_ingress_rule.https",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_25",
+      "resource": "module.security_baseline.module.platform.aws_vpc_security_group_ingress_rule.database",
+      "result": "PASSED"
+    },
+    {
+      "check_id": "CKV_AWS_24",
+      "resource": "module.security_baseline.module.platform.aws_vpc_security_group_ingress_rule.database",
+      "result": "PASSED"
+    }
+  ]
+}

@@ -13,6 +13,7 @@ from sqlalchemy import URL, create_engine, text
 from app.api import (
     admin,
     auth,
+    docs,
     documents,
     drivers,
     integrations,
@@ -72,7 +73,7 @@ def create_app() -> FastAPI:
             api.state.documents_dir = root
             yield
 
-    api = FastAPI(title="FleetSec", lifespan=lifespan)
+    api = FastAPI(title="FleetSec", lifespan=lifespan, docs_url=None, redoc_url=None)
     api.state.engine = engine
     api.state.partner_hosts = integrations.configured_hosts("OUTBOUND_ALLOWED_HOSTS")
     api.state.demo_hosts = (
@@ -91,6 +92,7 @@ def create_app() -> FastAPI:
     api.include_router(vehicles.router)
     api.include_router(documents.router)
     api.include_router(telemetry.router)
+    api.include_router(docs.router)
 
     @api.get("/health")
     def health() -> dict[str, str]:

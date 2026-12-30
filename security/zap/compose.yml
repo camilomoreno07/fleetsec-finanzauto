@@ -1,0 +1,44 @@
+# Staging efímero para DAST: se suma a compose.secure.yml y se destruye al terminar.
+name: fleetsec-staging
+services:
+  api:
+    # Sin puertos: solo ZAP llega a la API, por la red interna del proyecto.
+    ports: !reset []
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  zap:
+    image: zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+    profiles: [dast]
+    # ZAP añade esta cabecera a cada petición dirigida a la API.
+    environment:
+      ZAP_AUTH_HEADER_VALUE: ${ZAP_AUTH_HEADER_VALUE:-}
+      ZAP_AUTH_HEADER_SITE: api
+      APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD:?required}
+    volumes:
+      - ./security/zap/plan.yaml:/zap/plan.yaml:ro
+      - ${DAST_OUT:-./dast-report}:/zap/wrk
+    # La exportación interna se abre con una clave de integración en vez del JWT. El plan no
+    # sustituye variables en las cabeceras, así que la regla se define aquí.
+    command:
+      - zap.sh
+      - -cmd
+      - -silent
+      - -config
+      - replacer.full_list(0).description=integration-key
+      - -config
+      - replacer.full_list(0).enabled=true
+      - -config
+      - replacer.full_list(0).matchtype=REQ_HEADER
+      - -config
+      - replacer.full_list(0).matchstr=X-Integration-Key
+      - -config
+      - replacer.full_list(0).regex=false
+      - -config
+      - replacer.full_list(0).url=http://api:8000/api/v1/internal/.*
+      - -config
+      - replacer.full_list(0).replacement=${APP_EXPORT_KEY:?required}
+      - -autorun
+      - /zap/plan.yaml

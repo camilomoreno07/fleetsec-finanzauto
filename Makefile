@@ -30,3 +30,8 @@ openapi: .env.secure
 		python -c 'import sys, yaml; from app.main import create_app; yaml.safe_dump(create_app().openapi(), sys.stdout, sort_keys=False, allow_unicode=True)' > "$$tmp"; \
 	chmod 644 "$$tmp"; \
 	mv "$$tmp" app/openapi.yaml
+
+DAST_OUT ?= dast-report
+.PHONY: dast
+dast: .env.secure
+	./scripts/dast.sh "$(DAST_OUT)"

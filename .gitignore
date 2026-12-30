@@ -19,6 +19,7 @@ __pycache__/
 
 # Evidencia local
 docs/evidence/**/*.local
+/dast-report/
 /openspec/
 
 # Terraform local

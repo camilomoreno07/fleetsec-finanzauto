@@ -23,6 +23,7 @@ variable "regions" {
   type    = set(string)
   default = null
 }
+variable "alert_email" { type = string }
 variable "rotation_lambda" { type = string }
 variable "cloudfront_prefix_list" { type = string }
 variable "viewer_certificate" { type = string }

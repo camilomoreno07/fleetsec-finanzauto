@@ -56,6 +56,7 @@ variable "platform" {
     home                   = string
     domain                 = string
     certificate            = string
+    alert_email            = string
     regions                = optional(set(string))
   })
   default = null
@@ -74,6 +75,7 @@ module "platform" {
   home                   = var.platform.home
   certificate            = var.platform.certificate
   domain                 = var.platform.domain
+  alert_email            = var.platform.alert_email
   regions                = var.platform.regions
 }
 

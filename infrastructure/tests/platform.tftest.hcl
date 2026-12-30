@@ -11,6 +11,7 @@ variables {
   home                   = "us-east-1"
   regions                = ["us-east-1", "us-west-2"]
   domain                 = "origin.example.com"
+  alert_email            = "security@example.com"
   certificate            = "arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555"
 }
 run "segmentation" {
@@ -97,5 +98,24 @@ run "secure_defaults" {
   assert {
     condition     = alltrue([for acl in aws_wafv2_web_acl.api : toset([for r in acl.rule : r.name]) == toset(concat(local.managed, ["Countries", "LoginRate"]))])
     error_message = "WAF rules missing."
+  }
+}
+
+run "alert_delivery" {
+  command = plan
+  module {
+    source = "./modules/security-baseline/platform"
+  }
+  assert {
+    condition     = toset(keys(aws_sns_topic_subscription.email)) == var.regions && alltrue([for r, s in aws_sns_topic_subscription.email : s.protocol == "email" && s.endpoint == var.alert_email && s.region == r])
+    error_message = "Each regional topic needs the security mailbox."
+  }
+  assert {
+    condition     = toset(keys(aws_kms_key.alert)) == var.regions && alltrue([for r, k in aws_kms_key.alert : k.region == r && k.enable_key_rotation && k.rotation_period_in_days == 365])
+    error_message = "Each region needs its own rotating key for alerts."
+  }
+  assert {
+    condition     = alltrue([for k in aws_kms_key.alert : toset(flatten([for s in jsondecode(k.policy).Statement : try(s.Principal.Service, [])])) == toset(["events.amazonaws.com", "cloudwatch.amazonaws.com"]) && !strcontains(k.policy, "\"AWS\":\"*\"")])
+    error_message = "Only EventBridge and CloudWatch may use the key to publish."
   }
 }

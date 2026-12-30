@@ -1,0 +1,17 @@
+title: Administrator Policy Attached to IAM User Outside Working Hours
+id: e58ad48d-f7c9-4a33-b277-d69d7941ce21
+status: test
+description: Detecta la solicitud en la franja UTC de medianoche a antes de las seis.
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: iam.amazonaws.com
+        eventName: AttachUserPolicy
+        policyArn: 'arn:aws:iam::aws:policy/AdministratorAccess'
+        eventTime|hour: [0, 1, 2, 3, 4, 5]
+    condition: selection
+falsepositives:
+    - Elevación temporal aprobada durante una ventana de mantenimiento
+level: high

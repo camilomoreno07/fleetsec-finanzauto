@@ -14,10 +14,11 @@ module "security_baseline" {
   vpc_id                = aws_vpc.local.id
   alb_security_group_id = aws_security_group.alb.id
   platform = {
-    account     = "123456789012"
-    home        = "us-east-1"
-    regions     = ["us-east-1", "us-west-2"]
-    domain      = "origin.example.com"
-    certificate = "arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555"
+    rotation_lambda = "arn:aws:lambda:us-east-1:123456789012:function:fleetsec-rotate"
+    account         = "123456789012"
+    home            = "us-east-1"
+    regions         = ["us-east-1", "us-west-2"]
+    domain          = "origin.example.com"
+    certificate     = "arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555"
   }
 }

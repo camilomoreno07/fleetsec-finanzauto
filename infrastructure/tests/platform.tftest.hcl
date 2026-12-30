@@ -1,13 +1,14 @@
 mock_provider "aws" {}
 variables {
-  vpc_id      = "vpc-0123456789abcdef0"
-  api_id      = "sg-0123456789abcdef0"
-  alb_id      = "sg-0123456789abcdef1"
-  account     = "123456789012"
-  home        = "us-east-1"
-  regions     = ["us-east-1", "us-west-2"]
-  domain      = "origin.example.com"
-  certificate = "arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555"
+  vpc_id          = "vpc-0123456789abcdef0"
+  api_id          = "sg-0123456789abcdef0"
+  alb_id          = "sg-0123456789abcdef1"
+  rotation_lambda = "arn:aws:lambda:us-east-1:123456789012:function:fleetsec-rotate"
+  account         = "123456789012"
+  home            = "us-east-1"
+  regions         = ["us-east-1", "us-west-2"]
+  domain          = "origin.example.com"
+  certificate     = "arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555"
 }
 run "segmentation" {
   command = plan
@@ -21,5 +22,24 @@ run "segmentation" {
   assert {
     condition     = aws_vpc_security_group_ingress_rule.database.from_port == 5432 && aws_vpc_security_group_ingress_rule.database.referenced_security_group_id == var.api_id && aws_vpc_security_group_ingress_rule.https.to_port == 443
     error_message = "Only the API reaches PostgreSQL."
+  }
+}
+
+run "data_protection" {
+  command = plan
+  module {
+    source = "./modules/security-baseline/platform"
+  }
+  assert {
+    condition     = aws_db_instance.db.multi_az && !aws_db_instance.db.publicly_accessible && aws_db_instance.db.storage_encrypted && aws_db_instance.db.backup_retention_period == 7 && aws_db_instance.db.manage_master_user_password && aws_secretsmanager_secret_rotation.app.rotation_rules[0].automatically_after_days == 30
+    error_message = "Private encrypted multi-AZ database and monthly rotation required."
+  }
+  assert {
+    condition     = length(aws_kms_key.service) == 3 && alltrue([for k in aws_kms_key.service : k.enable_key_rotation && k.rotation_period_in_days == 365]) && aws_s3_bucket_object_lock_configuration.logs.rule[0].default_retention[0].mode == "COMPLIANCE" && aws_s3_account_public_access_block.account.block_public_policy
+    error_message = "Enforce rotation and immutable private logs."
+  }
+  assert {
+    condition     = aws_iam_account_password_policy.account.minimum_password_length == 14 && aws_iam_account_password_policy.account.password_reuse_prevention == 24 && aws_iam_account_password_policy.account.max_password_age == 90
+    error_message = "Require strong passwords."
   }
 }

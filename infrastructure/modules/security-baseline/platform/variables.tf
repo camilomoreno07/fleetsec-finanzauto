@@ -23,3 +23,4 @@ variable "regions" {
   type    = set(string)
   default = null
 }
+variable "rotation_lambda" { type = string }

@@ -48,23 +48,25 @@ output "api_security_group_id" {
 variable "platform" {
   description = "Optional full baseline for a dedicated 10.40.0.0/16 VPC in the provider region."
   type = object({
-    account     = string
-    home        = string
-    domain      = string
-    certificate = string
-    regions     = optional(set(string))
+    rotation_lambda = string
+    account         = string
+    home            = string
+    domain          = string
+    certificate     = string
+    regions         = optional(set(string))
   })
   default = null
 }
 module "platform" {
-  count       = var.platform == null ? 0 : 1
-  source      = "./platform"
-  vpc_id      = var.vpc_id
-  api_id      = aws_security_group.api.id
-  alb_id      = var.alb_security_group_id
-  account     = var.platform.account
-  home        = var.platform.home
-  certificate = var.platform.certificate
-  domain      = var.platform.domain
-  regions     = var.platform.regions
+  count           = var.platform == null ? 0 : 1
+  source          = "./platform"
+  vpc_id          = var.vpc_id
+  api_id          = aws_security_group.api.id
+  alb_id          = var.alb_security_group_id
+  account         = var.platform.account
+  rotation_lambda = var.platform.rotation_lambda
+  home            = var.platform.home
+  certificate     = var.platform.certificate
+  domain          = var.platform.domain
+  regions         = var.platform.regions
 }

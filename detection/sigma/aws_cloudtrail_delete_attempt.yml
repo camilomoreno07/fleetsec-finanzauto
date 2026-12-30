@@ -1,0 +1,15 @@
+title: CloudTrail Trail Deletion Attempt Including Denied Requests
+id: 189728ba-3bc6-464d-a710-4e374caadf42
+status: test
+description: Alerta incluso cuando una política impide el borrado.
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: cloudtrail.amazonaws.com
+        eventName: DeleteTrail
+    condition: selection
+falsepositives:
+    - Retiro planificado de una cuenta o migración de trazas
+level: critical

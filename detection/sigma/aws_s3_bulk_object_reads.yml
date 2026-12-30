@@ -1,0 +1,37 @@
+title: S3 Object Reads by IAM Users
+name: fleetsec_s3_reads
+id: 352d873a-af0b-40bf-9628-4a2402b3944f
+status: test
+description: Selecciona llamadas de identidades IAM en eventos de datos de S3.
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventSource: s3.amazonaws.com
+        eventName: GetObject
+        identityType: IAMUser
+        principalId|exists: true
+        bucketName|exists: true
+    condition: selection
+falsepositives:
+    - Lecturas ordinarias antes de correlacionar
+level: informational
+---
+title: Over One Hundred S3 Reads by the Same IAM User and Bucket in Five Minutes
+id: 6d221bfc-3d56-484a-a70a-c71281d67a7a
+status: test
+description: Correlación de volumen por identidad y depósito.
+correlation:
+    type: event_count
+    rules:
+        - fleetsec_s3_reads
+    group-by:
+        - principalId
+        - bucketName
+    timespan: 5m
+    condition:
+        gt: 100
+falsepositives:
+    - Procesos de copia o migración de datos aprobados
+level: high

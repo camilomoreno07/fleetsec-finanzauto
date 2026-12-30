@@ -1,0 +1,19 @@
+title: FleetSec SQL Injection Indicators in Decoded Request Query
+id: b90759ad-86f6-4453-b152-767417800054
+status: test
+description: Busca combinaciones de palabras SQL en el campo de consulta decodificado por FleetSec.
+logsource:
+    product: fleetsec
+    service: api
+detection:
+    selection:
+        event: http_request
+        query|contains:
+            - 'union select'
+            - 'union all select'
+            - 'information_schema.'
+            - 'pg_sleep('
+    condition: selection
+falsepositives:
+    - Consultas de soporte sobre texto SQL o pruebas internas autorizadas
+level: high

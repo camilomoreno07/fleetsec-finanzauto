@@ -1,0 +1,99 @@
+# Plan de ZAP Automation Framework contra el staging efímero.
+# El JWT llega en ZAP_AUTH_HEADER_VALUE. Aquí no se escribe ninguna credencial.
+env:
+  contexts:
+    - name: fleetsec
+      urls: ["http://api:8000"]
+      includePaths: ["http://api:8000.*"]
+  vars:
+    DEMO_PASSWORD: "${APP_DEMO_PASSWORD}"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 0
+      scanOnlyInScope: true
+
+  # Contrato publicado por la propia API. ZAP no genera cuerpos XML y lo trata como un error, así
+  # que dast.sh quita ese cuerpo de esta copia. El XML válido se envía más abajo.
+  - type: openapi
+    parameters:
+      apiFile: /zap/wrk/zap-openapi.json
+      targetUrl: http://api:8000
+      context: fleetsec
+
+  # Datos ficticios válidos: sin ellos, estas operaciones solo devolverían 401, 404 o 422.
+  - type: requestor
+    requests:
+      - url: http://api:8000/api/v1/auth/login
+        method: POST
+        headers: ["Content-Type:application/x-www-form-urlencoded"]
+        data: "email=user15%40example.com&password=${DEMO_PASSWORD}"
+        responseCode: 200
+      - url: http://api:8000/api/v1/users/me/profile
+        method: POST
+        headers: ["Content-Type:application/json"]
+        data: '{"full_name": "Demo 15", "phone": "+57 300 000 0000"}'
+        responseCode: 200
+      - url: http://api:8000/api/v1/drivers
+        method: POST
+        headers: ["Content-Type:application/json"]
+        data: '{"user_id": 6, "full_name": "Demo 16", "national_id": "DEMO-16", "email": "user16@example.com", "phone": "+57 300 000 0000", "license_number": "LIC-16"}'
+        responseCode: 201
+      - url: http://api:8000/api/v1/drivers/1
+        method: GET
+        responseCode: 200
+      - url: http://api:8000/api/v1/vehicles/search?q=DEM
+        method: GET
+        responseCode: 200
+      - url: http://api:8000/api/v1/documents/download?file=driver-12.txt
+        method: GET
+        responseCode: 200
+      - url: http://api:8000/api/v1/telemetry/import
+        method: POST
+        headers: ["Content-Type:application/xml"]
+        data: '<telemetry><event vehicle_id="1" recorded_at="2026-12-29T10:00:00Z" latitude="4.6" longitude="-74.1" speed="35"/></telemetry>'
+        responseCode: 201
+      # Usa la clave de integración, que compose.yml entrega a ZAP como regla de reemplazo.
+      - url: http://api:8000/api/v1/internal/drivers/export
+        method: GET
+        responseCode: 200
+      # Páginas públicas que no están en el contrato, pero sí en la superficie real.
+      - url: http://api:8000/docs
+        method: GET
+        responseCode: 200
+      - url: http://api:8000/redoc
+        method: GET
+        responseCode: 200
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 1
+
+  - type: activeScan
+    parameters:
+      context: fleetsec
+      maxScanDurationInMins: 8
+      # Límite por regla: el XSS de DOM abre navegadores y no aporta en respuestas JSON.
+      maxRuleDurationInMins: 1
+      # Por defecto usa 2 hilos por CPU y cada uno puede abrir un navegador: agota la memoria.
+      threadPerHost: 4
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 1
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: zap.json
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: zap.html

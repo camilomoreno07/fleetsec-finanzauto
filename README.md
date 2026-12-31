@@ -2,7 +2,9 @@
 
 FleetSec permite consultar vehículos, gestionar conductores e importar telemetría. La API usa FastAPI y PostgreSQL y se ejecuta en local con datos ficticios. Para comprobar el aislamiento entre empresas, consulta las [pruebas de regresión](docs/evidence/remediations/README.md). Para revisar cómo se decide si un cambio puede integrarse, empieza por el [simulacro de doble aprobación](docs/break-glass.md#simulacro-del-30-de-diciembre-de-2026).
 
-[Arranque local](#arranque-local) · [Resultados](#cómo-interpretar-los-resultados) · [Reporte de IA](#reporte-de-ia) · [Desafíos y próximos pasos](#desafíos-y-próximos-pasos)
+**[Video de sustentación](https://youtu.be/vq9euZq6PD0)**
+
+[Arranque local](#arranque-local) · [Arquitectura](#arquitectura-actual-y-objetivo) · [Decisiones](#decisiones-de-arquitectura) · [Resultados](#cómo-interpretar-los-resultados) · [Reporte de IA](#reporte-de-ia) · [Desafíos y próximos pasos](#desafíos-y-próximos-pasos)
 
 ## Guía de evaluación
 
@@ -33,28 +35,102 @@ make down-secure
 
 Las pruebas usan una base temporal aislada. El segundo comando detiene la demostración y conserva el volumen de datos.
 
+## Arquitectura actual y objetivo
+
+El estado actual es lo que hoy se ejecuta y se prueba. El objetivo es el despliegue en AWS que define Terraform: **tiene un plan validado contra un emulador, pero no se ha desplegado**. En el diagrama de AWS, el borde discontinuo naranja marca lo que está pendiente.
+
+### Estado actual
+
+```mermaid
+flowchart LR
+  subgraph local["Equipo local"]
+    client["Cliente"]
+    env[".env.secure<br/>Secretos fuera de Git"]
+    subgraph compose["Docker Compose"]
+      api["API segura · FastAPI<br/>JWT, roles, límite de login<br/>Logs sin datos personales"]
+      db[("PostgreSQL 17<br/>Sin puerto publicado")]
+    end
+    lab["OWASP Juice Shop<br/>Objetivo del VAPT<br/>Se ejecuta aparte"]
+  end
+  subgraph github["GitHub Actions"]
+    pr["Pull request"]
+    scans["Gitleaks · Semgrep · Trivy<br/>Checkov · Pytest"]
+    zap["ZAP con JWT<br/>Staging efímero"]
+    gate{"Security Gate"}
+  end
+  client -->|"HTTP · 127.0.0.1:8000"| api
+  env -.->|"Variables de entorno"| api
+  api -->|"Red interna · 5432"| db
+  pr --> scans --> gate
+  pr --> zap --> gate
+  gate -->|"El merge se decide a mano"| main["main"]
+```
+
+Juice Shop y FleetSec no comparten código, datos ni resultados. El [ADR 0003](docs/adr/0003-two-apps.md) explica la separación.
+
+### Objetivo en AWS
+
+![Arquitectura objetivo en AWS. El usuario entra por CloudFront y un balanceador, ambos con WAF. El balanceador reenvía a la API en ECS, que está pendiente. La API usa RDS PostgreSQL en dos zonas y Secrets Manager. CloudTrail, GuardDuty y otros servicios registran la actividad y envían alertas por SNS.](docs/architecture/aws-target.svg)
+
+- **Borde.** CloudFront y el WAF solo admiten Colombia, Perú y Estados Unidos. El balanceador solo acepta tráfico que llegue desde CloudFront.
+- **Red.** La API solo recibe conexiones del balanceador y la base solo de la API. Las subredes de datos tienen además una NACL propia.
+- **Datos.** RDS es Multi-AZ, no tiene acceso público y se cifra con una clave de KMS.
+- **Detección.** CloudTrail y GuardDuty envían alertas por correo mediante SNS. AWS Config y Security Hub revisan el cumplimiento.
+
+### Qué falta para llegar al objetivo
+
+| Aspecto | Hoy | Objetivo | Falta |
+| --- | --- | --- | --- |
+| Entrada | HTTP, solo desde el mismo equipo | [CloudFront, balanceador y dos WAF](infrastructure/modules/security-baseline/platform/edge.tf) | Certificados y DNS reales. TLS entre el balanceador y la API. |
+| Ejecución | [Docker Compose](compose.secure.yml) | ECS en subredes privadas | Crear el servicio y su acceso a la imagen y a los logs. Hoy la API solo puede salir hacia la base y Secrets Manager, así que también falta autorizar a los proveedores externos. |
+| Límite de intentos | Usa la IP de la conexión | La misma regla, más un límite en WAF | Reconocer la IP original detrás del balanceador ([ADR 0005](docs/adr/0005-login-limit-in-postgresql.md)). |
+| Secretos | Variables en `.env.secure` | [Secrets Manager con rotación](infrastructure/modules/security-baseline/platform/identity.tf) | El código de la rotación. Incluir la clave JWT y la de integración, porque el módulo solo contempla la credencial de la base. |
+| Datos | PostgreSQL 17 en un volumen local | [RDS 16](infrastructure/modules/security-baseline/platform/storage.tf) Multi-AZ, cifrado y con TLS obligatorio | Igualar la versión y configurar la dirección de la base, que hoy está fija en la API. |
+| Detección | Logs JSON y [reglas Sigma](detection/sigma/README.md) probadas con eventos sintéticos | CloudTrail, GuardDuty, Config y Security Hub | Comprobar en una cuenta real que los registros y las alertas llegan. |
+| Integración | Security Gate avisa | Security Gate bloquea el merge | [Proteger `main`](docs/security/known-limitations.md). El plan actual del repositorio privado no lo permite. |
+
+## Decisiones de arquitectura
+
+Cada registro explica el contexto, las alternativas y lo que se acepta a cambio.
+
+| ADR | Decisión |
+| --- | --- |
+| [0001](docs/adr/0001-fastapi.md) | FastAPI para la API |
+| [0002](docs/adr/0002-postgresql.md) | PostgreSQL en la API y en RDS |
+| [0003](docs/adr/0003-two-apps.md) | OWASP Juice Shop para el VAPT, separada de FleetSec |
+| [0004](docs/adr/0004-jwt-role-from-database.md) | JWT corto y rol leído de la base |
+| [0005](docs/adr/0005-login-limit-in-postgresql.md) | Límite de intentos de login en PostgreSQL |
+| [0006](docs/adr/0006-ephemeral-dast-staging.md) | Staging efímero para el DAST |
+| [0007](docs/adr/0007-break-glass-verified-by-gate.md) | Doble aprobación de emergencia verificada por el pipeline |
+| [0008](docs/adr/0008-terraform-without-aws-account.md) | Validar Terraform sin una cuenta de AWS |
+
 ## Cómo interpretar los resultados
 
-- La [ejecución #75](https://github.com/camilomoreno07/fleetsec-finanzauto/actions/runs/52780268885) completó los nueve trabajos en 4 minutos y 10 segundos. ZAP cubrió 13 de las 14 operaciones del contrato (92,9 %) con un JWT, sin hallazgos HIGH. Abrió tres Issues MEDIUM sobre la página de documentación: [#37](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/37), [#38](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/38) y [#39](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/39).
+- La [ejecución #83](https://github.com/camilomoreno07/fleetsec-finanzauto/actions/runs/52870644039) sobre `main` completó los nueve trabajos en 4 minutos y 23 segundos, con 287 pruebas aprobadas. ZAP cubrió con un JWT 13 de las 14 operaciones del contrato (92,9 %), sin hallazgos HIGH.
+- Un análisis anterior de ZAP abrió tres Issues MEDIUM sobre la página de documentación: [#37](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/37), [#38](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/38) y [#39](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/39). Se corrigieron en el [PR #40](https://github.com/camilomoreno07/fleetsec-finanzauto/pull/40) y están cerrados.
 - El [simulacro](docs/break-glass.md) documenta los rechazos con cero y una aprobación, la aceptación con dos y el cierre del ejercicio. El gate valida las aprobaciones automáticamente. Quien hace el merge debe comprobar el resultado vigente.
-- El [registro de regresión](docs/evidence/remediations/README.md) documenta 281 pruebas aprobadas en `e754683`. Las 273 de seguridad ya están incluidas. El informe VAPT sigue pendiente de publicación.
+- El [registro de regresión](docs/evidence/remediations/README.md) documenta 281 pruebas aprobadas en `e754683`. Las 273 de seguridad ya están incluidas. El informe VAPT sobre Juice Shop aún no está en el repositorio.
 - La matriz AWS reúne 18 controles PASS, 5 FAIL y 3 N/A. Terraform se validó en local con AWS Emulator.
 - El punto 04 es un ejercicio de mesa con una cronología simulada. El [playbook](incident-response/playbooks/containment.md) describe las acciones propuestas.
 
 ## Reporte de IA
 
-Usé Codex y Claude Code para preparar cambios, redactar pruebas y revisar documentación. Contrasté los resultados con las pruebas y los controles de integración. Dos correcciones muestran por qué fue necesaria esa revisión.
+Usé Codex y Claude Code para preparar cambios, redactar pruebas y revisar documentación. Contrasté los resultados con las pruebas y los controles de integración. Estas correcciones muestran por qué fue necesaria esa revisión.
 
 | Herramienta | Problema detectado | Corrección y comprobación |
 | --- | --- | --- |
 | Codex | El validador de imagen aceptó un inventario vacío en una prueba negativa. | Se exigió una lista no vacía de paquetes del sistema operativo y se repitió el [caso de prueba](scripts/test_trivy_image.py). |
+| Codex | En el primer borrador del procedimiento de emergencia, el gate ejecutaba el verificador que proponía el propio PR. Un cambio podía aprobarse a sí mismo. | El gate toma el [verificador](scripts/break_glass.py) del commit de base. El [simulacro](docs/break-glass.md) comprobó los rechazos y la aceptación. |
 | Claude Code | La primera expresión de filtrado de correos tardó 13 segundos ante una entrada de 60 000 caracteres. | Se limitaron las repeticiones y se añadió una [prueba de tiempo](app/tests/security/test_v08_pii_logging.py). |
+| Claude Code | Cuando fallaba una prueba de JWT, pytest mostraba la clave de firma configurada en la salida. | Las [pruebas](app/tests/security) firman con una clave aleatoria y desechable. Se repitió el fallo a propósito y la clave configurada no apareció. |
 
 ## Desafíos y próximos pasos
 
 1. Ampliar el DAST a la consulta de proveedores externos, la única operación sin cubrir, y repetirlo con cuentas de distintos roles.
-2. Publicar el informe VAPT y el video de sustentación. Mantener diferenciadas las pruebas de regresión y las evidencias del informe.
+2. Incorporar el informe VAPT al repositorio. Mantener diferenciadas las pruebas de regresión y las evidencias del informe.
 3. Ampliar AWS Config a las regiones pendientes, registrar los accesos al bucket de CloudTrail y validar en una cuenta autorizada los controles que dependen de su estado. La validación local no acredita un despliegue.
+4. Completar lo que separa el entorno local del objetivo en AWS: el servicio de ECS, la rotación de secretos y la IP original detrás del balanceador. El detalle está en [qué falta para llegar al objetivo](#qué-falta-para-llegar-al-objetivo).
+5. Proteger `main` para que el Security Gate bloquee el merge. Hoy solo avisa, por una [limitación del plan de GitHub](docs/security/known-limitations.md).
 
 ## Entregable 03: cumplimiento de AWS
 

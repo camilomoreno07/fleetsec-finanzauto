@@ -1,11 +1,16 @@
-# ruleid: fleetsec-no-lab-import
-from vulnapp.models import Company
+import httpx2
 
-# ruleid: fleetsec-no-lab-import
-import vapt
+# ruleid: fleetsec-require-tls-verification
+httpx2.AsyncClient(trust_env=False, verify=False, timeout=5)
 
-# ok: fleetsec-no-lab-import
-from app.models import Vehicle
+# ruleid: fleetsec-require-tls-verification
+httpx2.Client(verify=False)
+
+# ok: fleetsec-require-tls-verification
+httpx2.AsyncClient(trust_env=False, follow_redirects=False, timeout=5)
+
+# ok: fleetsec-require-tls-verification
+httpx2.Client(verify=True)
 
 # ruleid: fleetsec-no-print
 print("demo")

@@ -1,9 +1,11 @@
 rules:
-  - id: fleetsec-no-lab-import
+  - id: fleetsec-require-tls-verification
     languages: [python]
     severity: HIGH
-    message: Keep the API independent of the local lab.
-    pattern-regex: '(?m)^[ \t]*(?:from|import)[ \t]+(?:vapt|vulnapp)\b'
+    message: Keep TLS certificate verification enabled for outbound HTTP clients.
+    pattern-either:
+      - pattern: httpx2.AsyncClient(..., verify=False, ...)
+      - pattern: httpx2.Client(..., verify=False, ...)
 
   - id: fleetsec-no-print
     languages: [python]

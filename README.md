@@ -11,7 +11,7 @@ FleetSec permite consultar vehículos, gestionar conductores e importar telemetr
 | Punto | Qué revisar | Evidencia |
 | --- | --- | --- |
 | 01 · DevSecOps | Cómo se decide si un cambio pasa y qué ocurre en una emergencia | [Workflow](.github/workflows/devsecops.yml) · [Tiempos](docs/devsecops.md) · [DAST](docs/security/dast.md) · [Simulacro](docs/break-glass.md) |
-| 02 · API segura | Qué comportamiento protege cada una de las diez remediaciones | [Contrato OpenAPI](app/openapi.yaml) · [Pruebas de regresión](docs/evidence/remediations/README.md) |
+| 02 · VAPT y API segura | Hallazgos en OWASP Juice Shop y pruebas de las diez remediaciones de FleetSec | [Informe VAPT de Juice Shop (PDF)](punto%202/Reporte-VAPT-JuiceShop-FleetSec.pdf) · [Contrato OpenAPI](app/openapi.yaml) · [Pruebas de regresión](docs/evidence/remediations/README.md) |
 | 03 · AWS | Qué controles se evaluaron y qué brechas persisten | [Módulo y validación](infrastructure/README.md) · [Matriz de cumplimiento](#entregable-03-cumplimiento-de-aws) |
 | 04 · Incidente | Qué señales investigar y qué decisiones tomar durante las primeras dos horas | [Indicadores](detection/threat-intelligence/README.md) · [Sigma](detection/sigma/README.md) · [Respuesta](incident-response/README.md) · [Resumen ejecutivo](incident-response/executive-summary/CEO.pdf) |
 
@@ -109,7 +109,7 @@ Cada registro explica el contexto, las alternativas y lo que se acepta a cambio.
 - La [ejecución #83](https://github.com/camilomoreno07/fleetsec-finanzauto/actions/runs/52870644039) sobre `main` completó los nueve trabajos en 4 minutos y 23 segundos, con 287 pruebas aprobadas. ZAP cubrió con un JWT 13 de las 14 operaciones del contrato (92,9 %), sin hallazgos HIGH.
 - Un análisis anterior de ZAP abrió tres Issues MEDIUM sobre la página de documentación: [#37](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/37), [#38](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/38) y [#39](https://github.com/camilomoreno07/fleetsec-finanzauto/issues/39). Se corrigieron en el [PR #40](https://github.com/camilomoreno07/fleetsec-finanzauto/pull/40) y están cerrados.
 - El [simulacro](docs/break-glass.md) documenta los rechazos con cero y una aprobación, la aceptación con dos y el cierre del ejercicio. El gate valida las aprobaciones automáticamente. Quien hace el merge debe comprobar el resultado vigente.
-- El [registro de regresión](docs/evidence/remediations/README.md) documenta 281 pruebas aprobadas en `e754683`. Las 273 de seguridad ya están incluidas. El informe VAPT sobre Juice Shop aún no está en el repositorio.
+- El [registro de regresión](docs/evidence/remediations/README.md) documenta 281 pruebas aprobadas en `e754683`. Las 273 de seguridad ya están incluidas.
 - La matriz AWS reúne 18 controles PASS, 5 FAIL y 3 N/A. Terraform se validó en local con AWS Emulator.
 - El punto 04 es un ejercicio de mesa con una cronología simulada. El [playbook](incident-response/playbooks/containment.md) describe las acciones propuestas.
 
@@ -127,10 +127,9 @@ Usé Codex y Claude Code para preparar cambios, redactar pruebas y revisar docum
 ## Desafíos y próximos pasos
 
 1. Ampliar el DAST a la consulta de proveedores externos, la única operación sin cubrir, y repetirlo con cuentas de distintos roles.
-2. Incorporar el informe VAPT al repositorio. Mantener diferenciadas las pruebas de regresión y las evidencias del informe.
-3. Ampliar AWS Config a las regiones pendientes, registrar los accesos al bucket de CloudTrail y validar en una cuenta autorizada los controles que dependen de su estado. La validación local no acredita un despliegue.
-4. Completar lo que separa el entorno local del objetivo en AWS: el servicio de ECS, la rotación de secretos y la IP original detrás del balanceador. El detalle está en [qué falta para llegar al objetivo](#qué-falta-para-llegar-al-objetivo).
-5. Proteger `main` para que el Security Gate bloquee el merge. Hoy solo avisa, por una [limitación del plan de GitHub](docs/security/known-limitations.md).
+2. Ampliar AWS Config a las regiones pendientes, registrar los accesos al bucket de CloudTrail y validar en una cuenta autorizada los controles que dependen de su estado. La validación local no acredita un despliegue.
+3. Completar lo que separa el entorno local del objetivo en AWS: el servicio de ECS, la rotación de secretos y la IP original detrás del balanceador. El detalle está en [qué falta para llegar al objetivo](#qué-falta-para-llegar-al-objetivo).
+4. Proteger `main` para que el Security Gate bloquee el merge. Hoy solo avisa, por una [limitación del plan de GitHub](docs/security/known-limitations.md).
 
 ## Entregable 03: cumplimiento de AWS
 
